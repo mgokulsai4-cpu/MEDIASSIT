@@ -4,9 +4,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../src/api/client';
 import { fakePatientSummary } from '../../src/data/testData';
 import { useSettings } from '../../src/contexts/SettingsContext';
+import type { PatientReportDigest } from '../../src/types';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { FadeSlide, Stagger } from '../../src/ui/motion';
+import { ReportDigestView } from '../../src/ui/ReportDigestView';
 import { Screen } from '../../src/ui/Screen';
 import { StatusBadge } from '../../src/ui/StatusBadge';
 import { TextField } from '../../src/ui/TextField';
@@ -27,6 +29,15 @@ interface PatientSummary {
   triage_result?: Record<string, unknown> | null;
   urgency?: string;
   recent_reports?: { report_id: string; diagnosis: string; date: string; is_fake?: boolean }[];
+  report_digest?: PatientReportDigest | null;
+  scanned_reports?: {
+    scan_id: string;
+    title: string;
+    report_type: string;
+    report_date: string;
+    created_at: string;
+    summary_points: string[];
+  }[];
 }
 
 interface PatientHistoryItem {
@@ -192,6 +203,13 @@ export default function PatientsScreen() {
 
           {patient.urgency && (
             <StatusBadge label={patient.urgency} tone={patient.urgency === 'red' ? 'danger' : patient.urgency === 'orange' || patient.urgency === 'yellow' ? 'warning' : 'success'} />
+          )}
+
+          {patient.report_digest && patient.report_digest.overview.total_reports > 0 && (
+            <>
+              <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Report Summary</Text>
+              <ReportDigestView digest={patient.report_digest} />
+            </>
           )}
 
           {patient.recent_reports && patient.recent_reports.length > 0 && (

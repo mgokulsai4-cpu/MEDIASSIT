@@ -10,6 +10,7 @@ import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { FadeSlide, Stagger } from '../../src/ui/motion';
 import { Screen } from '../../src/ui/Screen';
+import { ServerStatus } from '../../src/ui/ServerStatus';
 import { StatusBadge } from '../../src/ui/StatusBadge';
 import { colors, layout, spacing, typography } from '../../src/ui/theme';
 
@@ -29,6 +30,7 @@ interface DashboardData {
     queue_status: string | null;
     preconsult_status?: string | null;
     chief_complaint?: string;
+    ai_summary?: string;
     urgency_guidance?: { level: string; label: string; action: string };
   }[];
   total_today: number;
@@ -89,7 +91,8 @@ export default function DoctorDashboardScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <FadeSlide>
         <View style={styles.greetingRow}>
-          <Text style={[styles.greeting, { color: theme.ink }]}>Welcome, Dr. {user?.name ?? ''}</Text>
+          <Text style={[styles.greeting, { color: theme.ink }]}>Welcome, Dr. {(user?.name ?? '').replace(/^Dr\.?\s*/i, '')}</Text>
+          <ServerStatus />
           {testMode && <StatusBadge label="Fake test data" tone="warning" />}
         </View>
       </FadeSlide>
@@ -149,6 +152,7 @@ export default function DoctorDashboardScreen() {
                 <Text style={[styles.apptDate, { color: theme.inkMuted }]}>Date: {new Date(`${appt.date}T00:00:00`).toLocaleDateString()}</Text>
                 <Text style={[styles.apptStatus, { color: theme.inkMuted }]}>Status: {appt.status.replace(/_/g, ' ')}</Text>
                 {appt.chief_complaint ? <Text style={[styles.apptStatus, { color: theme.inkMuted }]}>Complaint: {appt.chief_complaint}</Text> : null}
+                {appt.ai_summary ? <Text style={[styles.apptStatus, { color: theme.inkMuted }]} numberOfLines={4}>AI summary: {appt.ai_summary}</Text> : null}
                 {appt.urgency_guidance?.action ? <Text style={[styles.apptQueue, { color: theme.primary }]}>{appt.urgency_guidance.action}</Text> : null}
                 {appt.preconsult_status ? <Text style={[styles.apptQueue, { color: theme.primary }]}>Pre-consult: {appt.preconsult_status.replace(/_/g, ' ')}</Text> : null}
                 {appt.queue_position && (
@@ -160,7 +164,7 @@ export default function DoctorDashboardScreen() {
           )}
 
           <FadeSlide delay={280}>
-            <Button title="Manage queue" icon="list-outline" size="lg" style={styles.manageQueueBtn} onPress={() => router.push('/(tabs-doctor)/queue')} />
+            <Button title="Manage queue" icon="list-outline" size="lg" style={styles.manageQueueBtn} onPress={() => router.navigate('/(tabs-doctor)/queue')} />
           </FadeSlide>
         </>
       )}

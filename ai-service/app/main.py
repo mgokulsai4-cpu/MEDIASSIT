@@ -4,8 +4,9 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import __version__
 from .config import settings
@@ -42,6 +43,14 @@ def create_app() -> FastAPI:
         allow_methods=['*'],
         allow_headers=['*'],
     )
+
+    @app.middleware('http')
+    async def require_api_key(request: Request, call_next):
+        public_paths = {'/', '/health', '/docs', '/openapi.json', '/redoc'}
+        if settings.api_key and request.url.path not in public_paths:
+            if request.headers.get('x-api-key') != settings.api_key:
+                return JSONResponse(status_code=401, content={'detail': 'Unauthorized'})
+        return await call_next(request)
 
     app.include_router(health.router)
     app.include_router(ai.router)

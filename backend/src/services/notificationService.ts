@@ -175,4 +175,27 @@ export const notify = {
       body: 'Your medical report ' + reportId + ' is ready, including an AI summary.',
       data: { type: 'report', report_id: reportId },
     }),
+  prescriptionReady: (userId: string, prescriptionId: string) =>
+    sendToUser(userId, {
+      type: 'prescription_ready',
+      title: 'New Prescription',
+      body: 'Your doctor has shared a prescription with you.',
+      data: { type: 'prescription', prescription_id: prescriptionId },
+    }),
+  familyInvite: (userId: string, guardianName: string, linkId: string) =>
+    sendToUser(userId, {
+      type: 'family_invite',
+      title: 'Family Access Request',
+      body: guardianName + ' wants to view your health records. Review the request to accept or decline.',
+      data: { type: 'family_invite', link_id: linkId },
+    }),
+  familyInviteResponse: (userId: string, memberName: string, linkId: string, accepted: boolean) =>
+    sendToUser(userId, {
+      type: 'family_invite_response',
+      title: accepted ? 'Family Access Approved' : 'Family Access Declined',
+      body: accepted
+        ? memberName + ' approved your family access request.'
+        : memberName + ' declined your family access request.',
+      data: { type: 'family_link', link_id: linkId, accepted },
+    }),
 };

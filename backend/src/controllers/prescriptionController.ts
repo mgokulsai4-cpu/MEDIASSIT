@@ -9,7 +9,7 @@ import {
 import { Doctor } from '../models/Doctor.js';
 import { Errors } from '../utils/ApiError.js';
 import { getPatientForUser } from '../services/patientService.js';
-import { canAccessPatient } from '../services/familyService.js';
+import { requirePatientAccess } from '../services/patientAccess.js';
 
 async function doctorRecordForSession(userId: string) {
   const doctor = await Doctor.findOne({ user_id: userId }).select('doctor_id').lean();
@@ -27,9 +27,7 @@ export async function handleCreatePrescription(req: Request, res: Response) {
 export async function handleGetPrescription(req: Request, res: Response) {
   const prescription = await getPrescription(String(req.params.id));
   if (req.user!.role === 'patient') {
-    const own = await getPatientForUser(req.user!.user_id);
-    const allowed = own && (own.patient_id === prescription.patient_id || (await canAccessPatient(req.user!.user_id, prescription.patient_id)));
-    if (!allowed) throw Errors.forbidden();
+    await requirePatientAccess(req.user!, prescription.patient_id);
   }
   if (req.user!.role === 'doctor') {
     const doctor = await doctorRecordForSession(req.user!.user_id);
@@ -46,11 +44,7 @@ export async function handleListOwnPrescriptions(req: Request, res: Response) {
 
 export async function handleListPatientPrescriptions(req: Request, res: Response) {
   const patientId = String(req.params.patientId);
-  if (req.user!.role === 'patient') {
-    const own = await getPatientForUser(req.user!.user_id);
-    const allowed = own && (own.patient_id === patientId || (await canAccessPatient(req.user!.user_id, patientId)));
-    if (!allowed) throw Errors.forbidden();
-  }
+  await requirePatientAccess(req.user!, patientId);
   res.json({ success: true, data: await listPatientPrescriptions(patientId) });
 }
 

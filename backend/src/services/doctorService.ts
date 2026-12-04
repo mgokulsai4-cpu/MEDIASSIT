@@ -6,6 +6,7 @@ import { Errors } from '../utils/ApiError.js';
 import { notify } from './notificationService.js';
 import { addDaysIso, toDisplayTime, todayIso, weekdayName } from '../utils/time.js';
 import { nextId } from '../utils/idGen.js';
+import { isPlaceholderDoctor, isPlaceholderDoctorName } from '../utils/doctorProfile.js';
 
 const DEFAULT_SLOTS = ['09:00 AM', '10:30 AM', '12:00 PM', '02:00 PM', '03:30 PM', '05:00 PM'];
 const DEFAULT_WEEKEND_SLOTS = ['10:00 AM', '11:30 AM', '01:00 PM'];
@@ -32,6 +33,9 @@ export async function updateDoctorProfile(
 ) {
   const user = await User.findOne({ user_id: userId }).lean();
   if (!user) throw Errors.notFound('User not found');
+  if (isPlaceholderDoctorName(user.name)) {
+    throw Errors.badRequest('Add your full name to your account before setting up a doctor profile');
+  }
 
   const values: Record<string, unknown> = {
     name: user.name,
@@ -93,7 +97,8 @@ export async function notifyDoctorAvailable(doctorId: string, doctorName: string
 
 export async function listDoctors(specialty?: string) {
   const query = specialty ? { specialization: specialty } : {};
-  return Doctor.find(query).select('-__v').sort({ rating: -1 }).lean();
+  const doctors = await Doctor.find(query).select('-__v').sort({ rating: -1 }).lean();
+  return doctors.filter((doctor) => !isPlaceholderDoctor(doctor));
 }
 
 export async function getDoctor(doctorId: string) {

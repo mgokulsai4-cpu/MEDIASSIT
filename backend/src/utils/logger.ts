@@ -8,7 +8,7 @@ function safe(value: unknown): string {
       return String(value);
     }
   }
-  return value.replace(/(password|passwd|secret|token|authorization)[ =:]+["']?[^"',&} ]+/gi, '$1=***');
+  return value.replace(/(password|passwd|secret|token|authorization)\s*[=:]\s*["']?[^"',&} ]+/gi, '$1=***');
 }
 
 function write(level: string, args: unknown[]): void {

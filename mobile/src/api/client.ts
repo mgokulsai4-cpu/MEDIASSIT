@@ -1,20 +1,37 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { API_BASE } from '../constants/api';
 import type { ApiResponse } from '../types';
 
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'auth_user';
+const canUseSecureStore = Platform.OS !== 'web';
 
 async function getToken(): Promise<string | null> {
-  return AsyncStorage.getItem(TOKEN_KEY);
+  if (!canUseSecureStore) return AsyncStorage.getItem(TOKEN_KEY);
+  const secure = await SecureStore.getItemAsync(TOKEN_KEY);
+  if (secure) return secure;
+  // One-time migration from older builds that stored the JWT in AsyncStorage.
+  const legacy = await AsyncStorage.getItem(TOKEN_KEY);
+  if (legacy) {
+    await SecureStore.setItemAsync(TOKEN_KEY, legacy);
+    await AsyncStorage.removeItem(TOKEN_KEY);
+  }
+  return legacy;
 }
 
 async function setToken(token: string): Promise<void> {
-  return AsyncStorage.setItem(TOKEN_KEY, token);
+  if (!canUseSecureStore) return AsyncStorage.setItem(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 
 async function removeToken(): Promise<void> {
-  return AsyncStorage.removeItem(TOKEN_KEY);
+  if (!canUseSecureStore) return AsyncStorage.removeItem(TOKEN_KEY);
+  await Promise.all([
+    SecureStore.deleteItemAsync(TOKEN_KEY),
+    AsyncStorage.removeItem(TOKEN_KEY),
+  ]);
 }
 
 async function getStoredUser(): Promise<string | null> {
@@ -50,13 +67,17 @@ async function request<T>(
   const data = await res.json();
 
   if (!res.ok) {
-    if (res.status === 401) {
+    const message = formatApiError(data, res.status);
+    // A missing patient profile means the local dev database was reset while
+    // this session was still open. Treat it like an expired session so the
+    // app returns to login instead of showing a generic chat error.
+    if (res.status === 401 || (res.status === 403 && /patient profile not found/i.test(message))) {
       await removeToken();
       await removeStoredUser();
       _onUnauthorized?.();
       throw new Error('Session expired. Please login again.');
     }
-    throw new Error(formatApiError(data, res.status));
+    throw new Error(message);
   }
 
   return data as ApiResponse<T>;

@@ -7,6 +7,7 @@ import {
   handleLogin,
   handleLogout,
   handleMe,
+  handleRefresh,
   handleRegister,
 } from '../controllers/authController.js';
 
@@ -37,6 +38,8 @@ authRouter.post(
 authRouter.post('/logout', requireAuth, handleLogout);
 
 authRouter.get('/me', requireAuth, handleMe);
+
+authRouter.post('/refresh', requireAuth, handleRefresh);
 
 authRouter.patch(
   '/password',

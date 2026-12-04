@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { register, login, changePassword } from '../services/authService.js';
+import { register, login, changePassword, refreshSession } from '../services/authService.js';
 import { logger } from '../utils/logger.js';
 
 export async function handleRegister(req: Request, res: Response) {
@@ -21,6 +21,10 @@ export async function handleLogout(_req: Request, res: Response) {
 
 export async function handleMe(req: Request, res: Response) {
   res.json({ success: true, data: { user: req.user } });
+}
+
+export async function handleRefresh(req: Request, res: Response) {
+  res.json({ success: true, data: await refreshSession(req.user!.user_id) });
 }
 
 export async function handleChangePassword(req: Request, res: Response) {

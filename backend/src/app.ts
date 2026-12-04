@@ -19,17 +19,23 @@ import { prescriptionRouter } from './routes/prescriptions.js';
 import { familyRouter } from './routes/family.js';
 import { timelineRouter } from './routes/timeline.js';
 import { scanRouter } from './routes/scan.js';
-import triageRouter from './routes/triage.js';
 
 export function createApp(): Express {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(helmet({
+    // The website is hosted on another origin. The default same-origin
+    // policy makes the browser drop API responses from that site.
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }));
   app.use(
     cors({
       origin: env.corsOrigins.includes('*') ? true : env.corsOrigins,
-      credentials: true,
+      // Authentication uses Bearer tokens, never cookies. Disabling
+      // credentials keeps wildcard origins from exposing authenticated
+      // browser sessions while still allowing the Expo web client.
+      credentials: false,
     }),
   );
   app.use(express.json({ limit: '12mb' }));
@@ -44,7 +50,7 @@ export function createApp(): Express {
   app.use('/api', limiter);
 
   app.get('/', (_req, res) => {
-    res.json({ name: 'MedAssist+ API', version: '1.0.0', docs: '/api/health' });
+    res.json({ name: 'MedAssist+ API', version: '1.0.0', docs: '/api/ai/health' });
   });
 
   app.use('/api/auth', authRouter);
@@ -62,7 +68,6 @@ export function createApp(): Express {
   app.use('/api/family', familyRouter);
   app.use('/api/timeline', timelineRouter);
   app.use('/api/scan', scanRouter);
-  app.use('/api', triageRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

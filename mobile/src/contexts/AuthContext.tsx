@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 import { api, setOnUnauthorized } from '../api/client';
+import { resetSocket } from '../api/socket';
 import type { User } from '../types';
 
 interface AuthState {
@@ -50,10 +51,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading) return;
     const inAuthGroup = segments[0] === '(auth)';
+    const inPatientTabs = segments[0] === '(tabs)';
+    const inDoctorTabs = segments[0] === '(tabs-doctor)';
     if (!token && !inAuthGroup) {
       router.replace('/(auth)/login');
     } else if (token && user && inAuthGroup) {
       router.replace(user.role === 'doctor' ? '/doctor-onboarding' : '/patient-onboarding');
+    } else if (token && user) {
+      // A reload at "/" resolves to the patient tabs; keep each role in its
+      // own tab group instead of showing the other role's screens.
+      if (user.role === 'doctor' && inPatientTabs) router.replace('/(tabs-doctor)/dashboard');
+      if (user.role !== 'doctor' && inDoctorTabs) router.replace('/(tabs)');
     }
   }, [token, loading, segments, router, user]);
 
@@ -74,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     setToken(null);
     setUser(null);
+    resetSocket();
     router.replace('/(auth)/login');
     try {
       await Promise.all([api.removeToken(), api.removeStoredUser()]);

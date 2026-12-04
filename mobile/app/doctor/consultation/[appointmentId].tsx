@@ -1,20 +1,21 @@
 import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { useFocusEffect } from 'expo-router';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '../../../src/api/client';
 import { fakePatientSummary } from '../../../src/data/testData';
-import type { DiagnosisAssist, UrgencyGuidance } from '../../../src/types';
+import type { DiagnosisAssist, PatientReportDigest, UrgencyGuidance } from '../../../src/types';
 import { Button } from '../../../src/ui/Button';
 import { Card } from '../../../src/ui/Card';
 import { FadeSlide } from '../../../src/ui/motion';
+import { ReportDigestView } from '../../../src/ui/ReportDigestView';
 import { Screen } from '../../../src/ui/Screen';
 import { StatusBadge } from '../../../src/ui/StatusBadge';
 import { TextField } from '../../../src/ui/TextField';
 import { colors, layout, spacing, typography } from '../../../src/ui/theme';
 
 interface ConsultationData {
-  appointment: { appointment_id: string; date: string; time: string; reason?: string; status: string; urgency?: string };
+  appointment: { appointment_id: string; date: string; time: string; reason?: string; ai_summary?: string; status: string; urgency?: string };
   patient: {
     patient_id: string;
     name: string;
@@ -41,6 +42,15 @@ interface ConsultationData {
   urgency_guidance?: UrgencyGuidance;
   ai_assist?: DiagnosisAssist | null;
   notes?: { note_id: string; content: string; created_at: string }[];
+  report_digest?: PatientReportDigest | null;
+  scanned_reports?: {
+    scan_id: string;
+    title: string;
+    report_type: string;
+    report_date: string;
+    created_at: string;
+    summary_points: string[];
+  }[];
 }
 
 function unwrap<T>(res: { data?: T } | T): T {
@@ -62,6 +72,7 @@ const FAKE_ASSIST: DiagnosisAssist = {
 
 export default function ConsultationScreen() {
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
+  const router = useRouter();
   const isFake = appointmentId.startsWith('FAKE-');
   const [data, setData] = useState<ConsultationData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -168,6 +179,42 @@ export default function ConsultationScreen() {
           </FadeSlide>
         ) : null}
 
+        {data.report_digest && data.report_digest.overview.total_reports > 0 ? (
+          <FadeSlide delay={60}>
+            <Card>
+              <View style={styles.digestHeader}>
+                <Text style={styles.section}>Report summary</Text>
+                <StatusBadge
+                  label={`${data.report_digest.overview.total_reports} report${data.report_digest.overview.total_reports === 1 ? '' : 's'}`}
+                  tone="success"
+                />
+              </View>
+              <ReportDigestView digest={data.report_digest} />
+              {(data.scanned_reports ?? []).length > 0 ? (
+                <View style={styles.scannedList}>
+                  <Text style={styles.subhead}>Scanned reports</Text>
+                  {(data.scanned_reports ?? []).map((scan) => (
+                    <Pressable
+                      key={scan.scan_id}
+                      onPress={() => router.push(`/reports/scan/${scan.scan_id}`)}
+                      style={({ pressed }) => [styles.scanRow, pressed && styles.pressed]}
+                    >
+                      <Ionicons name="document-text-outline" size={16} color={colors.accent} />
+                      <View style={styles.scanCopy}>
+                        <Text style={styles.scanTitle} numberOfLines={1}>{scan.title}</Text>
+                        <Text style={styles.scanMeta}>
+                          {scan.report_date ? new Date(scan.report_date).toLocaleDateString() : new Date(scan.created_at).toLocaleDateString()}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={16} color={colors.inkSubtle} />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </Card>
+          </FadeSlide>
+        ) : null}
+
         <FadeSlide delay={80}>
         <Card>
           <Text style={styles.section}>Patient details</Text>
@@ -192,6 +239,7 @@ export default function ConsultationScreen() {
             </Text>
           ))}
           {summary?.vital_signs?.temperature ? <Text style={styles.field}>Temperature: {summary.vital_signs.temperature}</Text> : null}
+          {data.appointment.ai_summary ? <Text style={styles.body}>Chat AI summary: {data.appointment.ai_summary}</Text> : null}
           {data.appointment.reason ? <Text style={styles.field}>Visit reason: {data.appointment.reason}</Text> : null}
         </Card>
         </FadeSlide>
@@ -263,6 +311,12 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.ink, flex: 1 },
   meta: { ...typography.caption, color: colors.inkMuted },
   section: { ...typography.heading, color: colors.ink, marginBottom: spacing.sm },
+  digestHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm },
+  scannedList: { marginTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
+  scanRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  scanCopy: { flex: 1 },
+  scanTitle: { ...typography.label, color: colors.ink },
+  scanMeta: { ...typography.caption, color: colors.inkSubtle, marginTop: 1 },
   subhead: { ...typography.label, color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.xs },
   field: { ...typography.body, color: colors.inkMuted, marginBottom: spacing.xs },
   body: { ...typography.body, color: colors.ink, marginBottom: spacing.sm },
@@ -274,4 +328,5 @@ const styles = StyleSheet.create({
   assistBlock: { gap: spacing.xs },
   flag: { ...typography.body, color: colors.danger, marginBottom: spacing.xs },
   disclaimer: { ...typography.caption, color: colors.inkSubtle, marginTop: spacing.sm },
+  pressed: { opacity: 0.75 },
 });

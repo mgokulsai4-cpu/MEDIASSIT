@@ -16,6 +16,11 @@ export const SPECIALTIES: Specialty[] = [
   { code: 'D008', name: 'ENT Specialist', department: 'ENT', icon: 'ear' },
   { code: 'D009', name: 'Pulmonologist', department: 'Pulmonology', icon: 'lungs' },
   { code: 'D010', name: 'Endocrinologist', department: 'Endocrinology', icon: 'flask' },
+  { code: 'D011', name: 'Gastroenterologist', department: 'Gastroenterology', icon: 'stomach' },
+  { code: 'D012', name: 'Urologist', department: 'Urology', icon: 'water' },
+  { code: 'D013', name: 'Psychiatrist', department: 'Psychiatry', icon: 'happy' },
+  { code: 'D014', name: 'Ophthalmologist', department: 'Ophthalmology', icon: 'eye' },
+  { code: 'D015', name: 'Dentist', department: 'Dental Care', icon: 'tooth' },
 ];
 
 export const SPECIALTY_BY_CODE: Record<string, Specialty> = Object.fromEntries(

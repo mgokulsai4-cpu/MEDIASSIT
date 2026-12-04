@@ -5,6 +5,7 @@ import {
   updatePatientProfile,
 } from '../services/patientService.js';
 import { registerPushToken } from '../services/notificationService.js';
+import { requirePatientAccess } from '../services/patientAccess.js';
 import { Errors } from '../utils/ApiError.js';
 
 export async function handleGetProfile(req: Request, res: Response) {
@@ -14,11 +15,9 @@ export async function handleGetProfile(req: Request, res: Response) {
 }
 
 export async function handleGetProfileById(req: Request, res: Response) {
-  const patient = await getPatientByPatientId(String(req.params.id));
-  if (req.user!.role === 'patient' && patient.user_id !== req.user!.user_id) {
-    throw Errors.forbidden('Cannot access other patients profiles');
-  }
-  res.json({ success: true, data: { patient } });
+  const patientId = String(req.params.id);
+  await requirePatientAccess(req.user!, patientId);
+  res.json({ success: true, data: { patient: await getPatientByPatientId(patientId) } });
 }
 
 export async function handleUpdateProfile(req: Request, res: Response) {

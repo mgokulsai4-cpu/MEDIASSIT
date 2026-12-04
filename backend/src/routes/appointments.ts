@@ -4,7 +4,9 @@ import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRoles } from '../middleware/auth.js';
 import {
   handleCreateAppointment,
+  handleDeleteAppointment,
   handleListAppointments,
+  handleListDoctorAppointments,
   handleListMyAppointments,
   handleUpdateAppointment,
 } from '../controllers/appointmentController.js';
@@ -26,9 +28,8 @@ appointmentRouter.post(
 
 appointmentRouter.get('/', handleListMyAppointments);
 
-appointmentRouter.get('/doctor/:doctorId', requireRoles('doctor', 'admin'), (req, res) =>
-  res.status(501).json({ success: false, message: 'Use the queue endpoints for doctor schedules' }),
-);
+appointmentRouter.get('/doctor/:doctorId', requireRoles('doctor', 'admin'), handleListDoctorAppointments);
 
 appointmentRouter.get('/patient/:patientId', handleListAppointments);
 appointmentRouter.patch('/:id', handleUpdateAppointment);
+appointmentRouter.delete('/:id', handleDeleteAppointment);

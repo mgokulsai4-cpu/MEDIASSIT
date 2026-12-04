@@ -5,63 +5,79 @@ import { api } from '../../src/api/client';
 import type { MedicalReport } from '../../src/types';
 import { Card } from '../../src/ui/Card';
 import { Screen } from '../../src/ui/Screen';
-import { SpeakButton } from '../../src/ui/SpeakButton';
-import { useSettings } from '../../src/contexts/SettingsContext';
-import { speak } from '../../src/services/voice';
 import { colors, layout, spacing, typography } from '../../src/ui/theme';
+
+function labelForKey(key: string): string {
+  return key
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function summaryLines(value: unknown): string[] {
+  if (!value) return [];
+  if (typeof value === 'string') return value.trim() ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap((item) => summaryLines(item));
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item !== null && item !== undefined && item !== '')
+      .map(([key, item]) => `${labelForKey(key)}: ${typeof item === 'object' ? JSON.stringify(item) : String(item)}`);
+  }
+  return [String(value)];
+}
 
 export default function ReportDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [report, setReport] = useState<MedicalReport | null>(null);
-  const { readAloud } = useSettings();
+  const [summary, setSummary] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadReport() {
       try {
         const res = await api.get<MedicalReport>(`/api/reports/${id}`);
-        setReport((res.data as unknown as MedicalReport) ?? null);
+        const loaded = (res.data as unknown as MedicalReport) ?? null;
+        setReport(loaded);
+
+        if (loaded?.summary?.ai_summary) {
+          setSummary(loaded.summary.ai_summary);
+        } else if (loaded) {
+          // Reports are readable before the (possibly slow) AI summary exists.
+          // Generate it on first view and cache it server-side.
+          try {
+            const summaryRes = await api.post<{ ai_summary?: unknown }>(`/api/reports/${id}/summarize`);
+            setSummary(summaryRes.data?.ai_summary ?? summaryRes.data ?? null);
+          } catch {
+            setSummary(null);
+          }
+        }
       } catch {
         setReport(null);
       } finally {
         setLoading(false);
       }
     }
-    if (id) loadReport();
+    if (id) void loadReport();
   }, [id]);
-
-  useEffect(() => {
-    if (report && readAloud) {
-      const fields = [
-        report.symptoms ? 'Symptoms: ' + (Array.isArray(report.symptoms) ? report.symptoms.join(', ') : report.symptoms) : '',
-        report.clinical_observations ? 'Observations: ' + report.clinical_observations : '',
-        report.doctor_diagnosis ? 'Diagnosis: ' + report.doctor_diagnosis : '',
-        report.treatment ? 'Treatment: ' + report.treatment : '',
-        report.prescription ? 'Prescription: ' + report.prescription : '',
-        report.follow_up ? 'Follow-up: ' + report.follow_up : '',
-      ].filter(Boolean).join('. ');
-      if (fields) speak('Medical report. ' + fields);
-    }
-  }, [report, readAloud]);
 
   if (loading) return <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 60 }} />;
   if (!report) return <Screen><Text style={styles.error}>Report not found.</Text></Screen>;
 
+  const lines = summaryLines(summary);
+
   return (
     <Screen padded={false}>
     <ScrollView contentContainerStyle={styles.container}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
       <Text style={styles.title}>Medical Report</Text>
-      <SpeakButton text={"Medical report. " + [
-        report.symptoms ? "Symptoms: " + (Array.isArray(report.symptoms) ? report.symptoms.join(", ") : report.symptoms) : "",
-        report.clinical_observations ? "Observations: " + report.clinical_observations : "",
-        report.doctor_diagnosis ? "Diagnosis: " + report.doctor_diagnosis : "",
-        report.treatment ? "Treatment: " + report.treatment : "",
-        report.prescription ? "Prescription: " + report.prescription : "",
-        report.follow_up ? "Follow-up: " + report.follow_up : "",
-      ].filter(Boolean).join(". ")} />
-    </View>
       <Text style={styles.date}>{new Date(report.created_at ?? report.date ?? new Date().toISOString()).toLocaleDateString('en-US', { dateStyle: 'long' })}</Text>
+
+      {lines.length > 0 && (
+        <Card style={styles.summaryCard}>
+          <Text style={styles.fieldLabel}>AI Summary</Text>
+          {lines.map((line, index) => (
+            <Text key={index} style={styles.fieldValue}>{line}</Text>
+          ))}
+        </Card>
+      )}
 
       <Field label="Symptoms" value={Array.isArray(report.symptoms) ? report.symptoms.join(', ') : report.symptoms} />
       <Field label="Clinical Observations" value={report.clinical_observations} />
@@ -89,6 +105,7 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.ink, marginBottom: spacing.xs },
   date: { ...typography.caption, color: colors.inkMuted, marginBottom: spacing.xl },
   error: { textAlign: 'center', color: colors.inkSubtle, marginTop: 60, fontSize: 16 },
+  summaryCard: { marginBottom: spacing.md, borderColor: colors.primary, gap: spacing.xs },
   field: { marginBottom: spacing.md },
   fieldLabel: { ...typography.caption, color: colors.inkMuted, marginBottom: spacing.xs, textTransform: 'uppercase' },
   fieldValue: { ...typography.body, color: colors.ink },

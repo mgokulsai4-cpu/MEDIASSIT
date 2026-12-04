@@ -33,6 +33,7 @@ export interface Appointment {
   hospital?: string;
   status: 'pending' | 'scheduled' | 'confirmed' | 'in_queue' | 'in_consultation' | 'cancelled' | 'completed' | 'no_show';
   reason?: string;
+  ai_summary?: string;
   urgency?: 'green' | 'yellow' | 'orange' | 'red';
   is_fake?: boolean;
 }
@@ -72,6 +73,7 @@ export interface MedicalReport {
   treatment?: string;
   prescription?: string;
   follow_up?: string;
+  summary?: { ai_summary?: unknown; model_used?: string } | null;
 }
 
 export interface TriageQuestion {
@@ -81,9 +83,25 @@ export interface TriageQuestion {
     key: string;
     text: string;
     rephrased: boolean;
+    lead?: string;
     options: { id: string; key: string; text: string; emoji: string }[];
   };
   done: boolean;
+}
+
+export interface RecommendedDoctor {
+  doctor_id: string;
+  name: string;
+  specialization: string;
+  department: string;
+  hospital: string;
+  experience_years: number;
+  consultation_fee: number;
+  rating: number;
+  status: string;
+  is_available: boolean;
+  match_score: number;
+  match_reason: string;
 }
 
 export interface TriageResult {
@@ -93,11 +111,16 @@ export interface TriageResult {
     duration: { label: string; days?: number };
     severity: { level: string; label: string };
     urgency: { level: string; label: string };
-    recommended_specialties: { code: string; specialty: string; department: string; relevance: number }[];
+    recommended_specialties: { code: string; specialty: string; department: string; relevance: number; reason?: string }[];
+    recommended_doctors?: RecommendedDoctor[];
     emergency_flag: boolean;
     warning_signs: string[];
+    possible_causes?: { name: string; note: string }[];
+    next_steps?: string[];
     reason: string;
     disclaimer: string;
+    care?: { setting: 'home' | 'doctor' | 'emergency'; steps: string[] };
+    ai_summary?: string;
   };
 }
 
@@ -157,6 +180,7 @@ export interface DoctorDashboardData {
     queue_status: string | null;
     preconsult_status?: string | null;
     chief_complaint?: string;
+    ai_summary?: string;
     urgency_guidance?: UrgencyGuidance;
   }[];
   total_today: number;
@@ -217,16 +241,92 @@ export interface TimelineEntry {
 export interface FamilyMember {
   link_id: string;
   relation: string;
+  status: 'pending' | 'active' | 'declined';
   user: { user_id: string; name: string; email: string; phone?: string };
   patient: { patient_id: string; name: string; age?: number | null; gender?: string } | null;
   created_at: string;
+  responded_at?: string | null;
+}
+
+export interface FamilyInvitation extends FamilyMember {
+  guardian: { user_id: string; name: string; email: string };
+}
+
+export type ReportType = 'lab' | 'imaging' | 'prescription' | 'discharge' | 'consultation' | 'other';
+export type LabStatus = 'high' | 'low' | 'normal' | 'abnormal' | 'unknown';
+
+export interface LabValue {
+  name: string;
+  canonical: string;
+  value: number;
+  display: string;
+  unit: string;
+  reference: string;
+  status: LabStatus;
+}
+
+export interface ScanInsight {
+  title: string;
+  report_type: ReportType;
+  report_type_label: string;
+  report_date: string;
+  patient_name: string;
+  hospital: string;
+  headline: string;
+  points: string[];
+  key_findings: string[];
+  abnormal_values: string[];
+  lab_values: LabValue[];
+  diagnoses: string[];
+  medications: string[];
+  follow_up: string[];
+  allergies: string[];
+  vitals: string[];
+  red_flags: string[];
+  quality: { characters: number; lines: number; confidence: 'high' | 'medium' | 'low' };
+}
+
+export interface ReportDigestSection {
+  key: string;
+  title: string;
+  points: string[];
+}
+
+export interface PatientReportDigest {
+  patient: {
+    patient_id: string;
+    name: string;
+    age?: number | null;
+    gender?: string;
+    blood_group?: string;
+    allergies: string[];
+    existing_conditions: string[];
+  };
+  overview: {
+    total_reports: number;
+    scanned_reports: number;
+    clinical_reports: number;
+    report_types: string[];
+    date_range: { from: string; to: string } | null;
+    generated_at: string;
+  };
+  headline: string;
+  key_points: string[];
+  sections: ReportDigestSection[];
+  red_flags: string[];
+  disclaimer: string;
 }
 
 export interface ScannedReport {
   scan_id: string;
   patient_id: string;
+  title?: string;
+  report_type?: ReportType;
+  report_date?: string;
   raw_text: string;
   ai_summary: string;
+  summary_json?: ScanInsight | null;
+  summary_points?: string[];
   source: string;
   created_at: string;
 }

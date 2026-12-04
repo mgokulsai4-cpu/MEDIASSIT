@@ -9,6 +9,10 @@ export const CATEGORIES = [
   'ent',
   'women',
   'child',
+  'urinary',
+  'mental',
+  'eye',
+  'dental',
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
@@ -24,6 +28,10 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   ent: 'Ear / nose / throat',
   women: "Women's health",
   child: 'Child health',
+  urinary: 'Urine or kidney',
+  mental: 'Mental health',
+  eye: 'Eye problem',
+  dental: 'Tooth or mouth',
 };
 
 export const CATEGORY_EMOJI: Record<Category, string> = {
@@ -37,37 +45,188 @@ export const CATEGORY_EMOJI: Record<Category, string> = {
   ent: 'ear',
   women: 'female',
   child: 'baby',
+  urinary: 'water',
+  mental: 'happy',
+  eye: 'eye',
+  dental: 'tooth',
 };
 
 const KEYWORDS: Record<Category, string[]> = {
-  fever: ['fever', 'temperature', 'chills', 'cold', 'body ache', 'body pain', 'bukhar', 'garmi', 'jwaram', 'jwar', 'gummam'],
-  stomach: ['stomach', 'abdomen', 'belly', 'vomiting', 'nausea', 'diarrhoea', 'diarrhea', 'gas', 'acidity', 'indigestion', 'poisoning', 'pet dard', 'ulti', 'dast', 'kadupu', 'kadupu noppi', 'kakkulu', 'vantulu'],
-  chest: ['chest', 'heart', 'palpitation', 'palpitations', 'cardiac', 'pounding', 'seene', 'chhati', 'dil', 'gunde', 'gundelu', 'eduru'],
-  breathing: ['breath', 'breathing', 'wheeze', 'wheezing', 'cough', 'shortness', 'suffocat', 'saans', 'khansi', 'saans lene me dikkat', 'swasam', 'dikkubadi', 'digubadi'],
-  head: ['headache', 'dizzy', 'dizziness', 'vertigo', 'faint', 'numb', 'vision', 'migraine', 'seizure', 'convulsion', 'blurred', 'sir dard', 'chakkar', 'behosh', 'kamjori', 'tala noppi', 'tala tippu', 'tala tirugu', 'moorecha'],
-  bone: ['knee', 'bone', 'joint', 'fall', 'fracture', 'back pain', 'sprain', 'swell', 'twist', 'injur', 'muscle', 'leg', 'arm', 'chot', 'haddi', 'gir', 'moch', 'sujan', 'noppi', 'eluku', 'elukula noppi', 'kaalu', 'cheyyi'],
-  skin: ['rash', 'skin', 'itch', 'itching', 'burn', 'wound', 'boil', 'acne', 'hives', 'kharish', 'daag', 'jala', 'foda', 'ghav', 'durada', 'dappulu', 'gayam', 'gayalu'],
-  ent: ['ear', 'throat', 'nose', 'hearing', 'sinus', 'tonsil', 'sore throat', 'kan dard', 'gala', 'naak', 'kan', 'chevi', 'chevi noppi', 'gonthu', 'mukku'],
-  women: ['period', 'pregnancy', 'menstrual', 'vaginal', 'pregnant', 'cramps', 'mahwari', 'garbh', 'ruthuvu', 'garabham'],
-  child: ['child', 'baby', 'toddler', 'infant', 'kid', 'bachcha', 'bachhe', 'bache', 'pilla', 'pilladu', 'papa', 'bidda'],
+  fever: ['fever', 'feverish', 'temperature', 'temp', 'chills', 'shivering', 'cold', 'body ache', 'bodyache', 'body pain', 'bukhar', 'garmi', 'jwaram', 'jwar', 'gummam', 'dengue', 'malaria', 'typhoid', 'flu', 'influenza', 'covid', 'infection'],
+  stomach: ['stomach', 'stomach pain', 'stomach ache', 'stomachache', 'abdomen', 'abdominal', 'belly', 'tummy', 'vomiting', 'vomit', 'throwing up', 'nausea', 'diarrhoea', 'diarrhea', 'loose motion', 'loose stool', 'gas', 'acidity', 'heartburn', 'indigestion', 'constipation', 'poisoning', 'pet dard', 'ulti', 'dast', 'kadupu', 'kadupu noppi', 'kakkulu', 'vantulu', 'gastritis', 'ulcer', 'appendicitis', 'gallbladder', 'liver', 'jaundice', 'food poisoning', 'bloating', 'ibs', 'colitis', 'piles', 'fissure'],
+  chest: ['chest', 'chest pain', 'chest tightness', 'chest pressure', 'heart', 'palpitation', 'palpitations', 'cardiac', 'pounding', 'seene', 'chhati', 'dil', 'gunde', 'gundelu', 'eduru', 'angina', 'heart attack', 'chest heaviness', 'chest burning', 'chest discomfort', 'heart pain'],
+  breathing: ['breath', 'breathing', 'breathless', 'breathlessness', 'shortness of breath', 'short of breath', 'wheeze', 'wheezing', 'cough', 'coughing', 'suffocating', 'suffocation', 'saans', 'khansi', 'saans lene me dikkat', 'swasam', 'dikkubadi', 'digubadi', 'asthma', 'pneumonia', 'bronchitis', 'copd', 'tuberculosis', 'phlegm', 'sputum', 'whistling'],
+  head: ['headache', 'headaches', 'head pain', 'head ache', 'dizzy', 'dizziness', 'vertigo', 'faint', 'fainting', 'numb', 'numbness', 'vision', 'migraine', 'seizure', 'seizures', 'convulsion', 'blurred', 'slurred', 'slurring', 'droop', 'drooping', 'sir dard', 'chakkar', 'behosh', 'kamjori', 'tala noppi', 'tala tippu', 'tala tirugu', 'moorecha', 'stroke', 'paralysis', 'memory loss', 'confusion', 'tremor', 'tremors'],
+  bone: ['knee', 'bone', 'joint', 'joints', 'fall', 'fell', 'fracture', 'back pain', 'sprain', 'swell', 'swelling', 'swollen', 'twist', 'injury', 'injured', 'muscle', 'leg', 'arm', 'chot', 'haddi', 'gir', 'moch', 'sujan', 'noppi', 'eluku', 'elukula noppi', 'kaalu', 'cheyyi', 'arthritis', 'sciatica', 'slip disc', 'spondylitis', 'osteoporosis', 'gout'],
+  skin: ['rash', 'rashes', 'skin', 'itch', 'itching', 'burn', 'wound', 'boil', 'acne', 'hives', 'kharish', 'daag', 'jala', 'foda', 'ghav', 'durada', 'dappulu', 'gayam', 'gayalu', 'eczema', 'psoriasis', 'fungal', 'ringworm', 'cellulitis', 'abscess', 'dandruff'],
+  ent: ['ear', 'ears', 'throat', 'nose', 'runny nose', 'blocked nose', 'stuffy nose', 'hearing', 'sinus', 'tonsil', 'sore throat', 'throat pain', 'kan dard', 'gala', 'naak', 'kan', 'chevi', 'chevi noppi', 'gonthu', 'mukku', 'sinusitis', 'tonsillitis', 'otitis', 'hearing loss', 'tinnitus', 'snoring', 'nose bleed', 'nosebleed', 'trouble swallowing'],
+  women: ['period', 'periods', 'pregnancy', 'pregnant', 'menstrual', 'menstruation', 'vaginal', 'cramps', 'mahwari', 'garbh', 'ruthuvu', 'garabham', 'pcod', 'pcos', 'fibroid', 'fibroids', 'menopause', 'white discharge', 'missed period', 'irregular period'],
+  child: ['child', 'children', 'baby', 'toddler', 'infant', 'kid', 'bachcha', 'bachhe', 'bache', 'pilla', 'pilladu', 'papa', 'bidda', 'newborn', 'vaccination', 'immunization', 'not feeding', 'not eating'],
+  urinary: ['urine', 'urinary', 'urination', 'urinate', 'pee', 'peeing', 'painful urination', 'burning urine', 'frequent urination', 'blood in urine', 'no urine', 'not passing urine', 'kidney', 'kidney pain', 'kidney stone', 'flank pain', 'uti', 'urine infection', 'bladder', 'prostate', 'peshab', 'mutra', 'mutram', 'alludu', 'kidney noppi'],
+  mental: ['anxiety', 'anxious', 'depression', 'depressed', 'panic', 'panic attack', 'stress', 'stressed', 'mental', 'mood', 'low mood', 'sad', 'hopeless', 'suicidal', 'suicide', 'self harm', 'self-harm', 'insomnia', 'cannot sleep', 'not sleeping', 'sleep problem', 'hallucination', 'hearing voices', 'ocd', 'ptsd', 'chinta', 'manasika', 'manasika samasya', 'addiction', 'alcohol withdrawal'],
+  eye: ['eye', 'eyes', 'eye pain', 'red eye', 'itchy eyes', 'eye infection', 'conjunctivitis', 'cataract', 'glaucoma', 'eye injury', 'dry eye', 'vision loss', 'blurred vision', 'double vision', 'kannu', 'aankh', 'aankhon'],
+  dental: ['tooth', 'teeth', 'toothache', 'tooth pain', 'dental', 'gum', 'gums', 'gum pain', 'cavity', 'mouth', 'jaw pain', 'wisdom tooth', 'bleeding gums', 'swollen gum', 'dant', 'daant', 'dant dard', 'pallu', 'pallu noppi'],
 };
 
+/**
+ * Everyday phrases mapped to the clinical words the matcher understands.
+ * Longer phrases must come before their shorter parts.
+ */
+const NORMALIZATIONS: [string, string][] = [
+  ['shortness of breath', 'breath'],
+  ['short of breath', 'breath'],
+  ['difficulty breathing', 'breath'],
+  ['hard to breathe', 'breath'],
+  ['trouble breathing', 'breath'],
+  ["can't breathe", 'breath'],
+  ['cannot breathe', 'breath'],
+  ['can not breathe', 'breath'],
+  ['unable to breathe', 'breath'],
+  ['chest tightness', 'chest pain'],
+  ['tightness in chest', 'chest pain'],
+  ['pressure in chest', 'chest pain'],
+  ['chest pressure', 'chest pain'],
+  ['heavy chest', 'chest pain'],
+  ['stomach ache', 'stomach pain'],
+  ['stomachache', 'stomach pain'],
+  ['tummy ache', 'stomach pain'],
+  ['loose motions', 'diarrhoea'],
+  ['loose motion', 'diarrhoea'],
+  ['loose stools', 'diarrhoea'],
+  ['loose stool', 'diarrhoea'],
+  ['watery stool', 'diarrhoea'],
+  ['throwing up', 'vomiting'],
+  ['threw up', 'vomiting'],
+  ['throw up', 'vomiting'],
+  ['puking', 'vomiting'],
+  ['puked', 'vomiting'],
+  ['high temperature', 'fever'],
+  ['high temp', 'fever'],
+  ['head pain', 'headache'],
+  ['head ache', 'headache'],
+  ['body pain', 'body ache'],
+  ['sore body', 'body ache'],
+  ['whole body pain', 'body ache'],
+  ['throat pain', 'sore throat'],
+  ['painful swallowing', 'sore throat'],
+  ['menstrual cramps', 'period'],
+  ['period pain', 'period'],
+  ['runny nose', 'nose'],
+  ['blocked nose', 'nose'],
+  ['stuffy nose', 'nose'],
+  ['tooth ache', 'tooth pain'],
+  ['pain while passing urine', 'burning urine'],
+  ['pain while urinating', 'burning urine'],
+  ['burning while peeing', 'burning urine'],
+  ['burns when i pass urine', 'burning urine'],
+  ['burns when passing urine', 'burning urine'],
+  ['burning when i pass urine', 'burning urine'],
+  ['burning when passing urine', 'burning urine'],
+  ['burns when i pee', 'burning urine'],
+  ['burning when i pee', 'burning urine'],
+  ['pain when i pass urine', 'burning urine'],
+  ['pain when passing urine', 'burning urine'],
+  ['pain when i pee', 'burning urine'],
+  ['heart attack', 'chest pain'],
+  ['chest heaviness', 'chest pain'],
+  ['chest discomfort', 'chest pain'],
+  ['eye redness', 'red eye'],
+  ['cannot pass urine', 'no urine'],
+  ['unable to pass urine', 'no urine'],
+  ['difficulty swallowing', 'trouble swallowing'],
+  ["can't sleep", 'cannot sleep'],
+  ['cant sleep', 'cannot sleep'],
+  ['feeling low', 'low mood'],
+];
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Lowercase, tidy punctuation and map everyday phrases to canonical words. */
+export function normalizeText(input: string): string {
+  let text = input
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  for (const [from, to] of NORMALIZATIONS) {
+    const pattern = new RegExp(`(^|\\W)${escapeRegExp(from)}(?=\\W|$)`, 'g');
+    text = text.replace(pattern, (_match, prefix: string) => `${prefix}${to}`);
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function isBoundary(ch: string | undefined): boolean {
+  return !ch || ' .,!?;:'.includes(ch);
+}
+
+/**
+ * Find a keyword at a word boundary, accepting simple plurals such as
+ * "headaches", "fevers" and "rashes" so natural sentences still match.
+ */
+export function findKeyword(text: string, keyword: string): number {
+  const haystack = text.startsWith(' ') ? text : ' ' + text + ' ';
+  const needle = ' ' + keyword;
+  let from = 0;
+  while (from <= haystack.length) {
+    const at = haystack.indexOf(needle, from);
+    if (at === -1) return -1;
+    let i = at + needle.length;
+    if (haystack.startsWith('es', i)) i += 2;
+    else if (haystack[i] === 's') i += 1;
+    if (isBoundary(haystack[i])) return at;
+    from = at + 1;
+  }
+  return -1;
+}
+
+export function hasWord(text: string, word: string): boolean {
+  return findKeyword(text, word) !== -1;
+}
+
 export function detectCategories(texts: string[]): Category[] {
-  const joined = ' ' + texts.join(' ').toLowerCase() + ' ';
+  const joined = normalizeText(texts.join(' '));
   const hits: { cat: Category; at: number }[] = [];
   for (const cat of CATEGORIES) {
     for (const kw of KEYWORDS[cat]) {
-      const at = joined.indexOf(' ' + kw);
+      const at = findKeyword(joined, kw);
       if (at === -1) continue;
-      const after = joined[at + 1 + kw.length];
-      if (after && after !== ' ' && after !== '.' && after !== ',' && after !== '?' && after !== '!') continue;
       hits.push({ cat, at });
       break;
     }
   }
   hits.sort((a, b) => a.at - b.at);
-  return hits.map((h) => h.cat);
+  const cats = hits.map((h) => h.cat);
+
+  // "Burning when I pass urine" is a urinary symptom, not a skin burn.
+  // Only keep the skin category alongside urinary when there is a clear skin sign.
+  if (cats.includes('urinary') && cats.includes('skin')) {
+    const strongSkin = ['rash', 'skin', 'itch', 'wound', 'boil', 'acne', 'hives'].some(
+      (kw) => findKeyword(joined, kw) !== -1,
+    );
+    if (!strongSkin) return cats.filter((cat) => cat !== 'skin');
+  }
+  return cats;
 }
+
+/** Why a specialty was suggested, based on the symptom category. */
+export const CATEGORY_REASON: Record<Category, string> = {
+  fever: 'Fever or infection symptoms',
+  stomach: 'Stomach or digestive symptoms',
+  chest: 'Chest pain or heart symptoms',
+  breathing: 'Breathing or lung symptoms',
+  head: 'Headache, dizziness or nerve symptoms',
+  bone: 'Bone, joint or injury symptoms',
+  skin: 'Skin, rash or wound symptoms',
+  ent: 'Ear, nose or throat symptoms',
+  women: "Women's health symptoms",
+  child: 'Child health symptoms',
+  urinary: 'Urine or kidney symptoms',
+  mental: 'Mental health or mood symptoms',
+  eye: 'Eye or vision symptoms',
+  dental: 'Tooth, gum or mouth symptoms',
+};
 
 export interface TriageOption {
   id: string;
@@ -129,38 +288,6 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
         OPT_NOT_SURE,
       ],
     },
-    {
-      id: 'Q_fever_pattern',
-      prompt: 'Is the fever constant or does it come and go?',
-      simplePrompt: 'Is the fever always there or does it go up and down?',
-      options: [
-        { id: 'constant', emoji: 'time', text: 'Constant, all the time' },
-        { id: 'intermittent', emoji: 'pause', text: 'Comes and goes' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_fever_sweating',
-      prompt: 'Are you sweating a lot or having night sweats?',
-      simplePrompt: 'Are you sweating a lot?',
-      options: [
-        { id: 'yes_sweating', emoji: 'water', text: 'Yes, sweating a lot' },
-        { id: 'night_sweats', emoji: 'moon', text: 'Night sweats' },
-        { id: 'no_sweating', emoji: 'thumbs-up', text: 'No' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_fever_exposure',
-      prompt: 'Have you recently traveled or been around sick people?',
-      simplePrompt: 'Did you travel recently or meet someone who is sick?',
-      options: [
-        { id: 'travel', emoji: 'airplane', text: 'Recent travel' },
-        { id: 'sick_contact', emoji: 'people', text: 'Been around sick people' },
-        { id: 'neither', emoji: 'thumbs-up', text: 'Neither' },
-        OPT_NOT_SURE,
-      ],
-    },
   ],
   stomach: [
     {
@@ -187,49 +314,14 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: sevOptions(),
     },
     {
-      id: 'Q_stomach_quality',
-      prompt: 'What kind of pain is it?',
-      simplePrompt: 'What does the pain feel like?',
+      id: 'Q_stomach_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you feel?',
       options: [
-        { id: 'sharp', emoji: 'zap', text: 'Sharp or stabbing' },
-        { id: 'crampy', emoji: 'ribbon', text: 'Cramping' },
-        { id: 'burning', emoji: 'flame', text: 'Burning' },
-        { id: 'dull', emoji: 'cloud', text: 'Dull or aching' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_stomach_aggravating',
-      prompt: 'What makes the pain worse?',
-      simplePrompt: 'When does the pain get worse?',
-      options: [
-        { id: 'eating', emoji: 'restaurant', text: 'After eating' },
-        { id: 'movement', emoji: 'walk', text: 'With movement' },
-        { id: 'pressing', emoji: 'finger-print', text: 'When I press on it' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_stomach_bowel',
-      prompt: 'Any change in your bowel movements?',
-      simplePrompt: 'Is your stomach doing anything different?',
-      options: [
-        { id: 'diarrhea', emoji: 'alert', text: 'Diarrhea' },
-        { id: 'constipation', emoji: 'hourglass', text: 'Constipation' },
-        { id: 'blood', emoji: 'warning', text: 'Blood in stool or vomit' },
-        { id: 'none', emoji: 'thumbs-up', text: 'None of these' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_stomach_nausea',
-      prompt: 'Are you feeling nauseous or have you vomited?',
-      simplePrompt: 'Do you feel like throwing up?',
-      options: [
-        { id: 'nausea', emoji: 'meh', text: 'Just nausea' },
-        { id: 'vomiting', emoji: 'poop', text: 'Vomiting' },
-        { id: 'both_nausea_vomit', emoji: 'warning', text: 'Both nausea and vomiting' },
-        { id: 'none', emoji: 'thumbs-up', text: 'None of these' },
+        { id: 'vomiting', emoji: 'stomach', text: 'Vomiting' },
+        { id: 'diarrhoea', emoji: 'water', text: 'Loose motions or diarrhoea' },
+        { id: 'blood', emoji: 'alert', text: 'Blood in vomit or stool' },
+        { id: 'fever', emoji: 'fever', text: 'Fever' },
         OPT_NOT_SURE,
       ],
     },
@@ -261,36 +353,12 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
     {
       id: 'Q_chest_quality',
       prompt: 'What does the pain feel like?',
-      simplePrompt: 'How would you describe the pain?',
+      simplePrompt: 'What does the pain feel like?',
       options: [
-        { id: 'sharp', emoji: 'zap', text: 'Sharp or stabbing' },
-        { id: 'pressure', emoji: 'resize', text: 'Pressure or tightness' },
-        { id: 'burning', emoji: 'flame', text: 'Burning' },
-        { id: 'crushing', emoji: 'warning', text: 'Crushing or heavy' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_chest_aggravating',
-      prompt: 'Does anything make the pain worse?',
-      simplePrompt: 'When does the chest pain get worse?',
-      options: [
-        { id: 'breathing_makes_worse', emoji: 'lungs', text: 'With breathing' },
-        { id: 'movement', emoji: 'walk', text: 'With movement' },
-        { id: 'exertion', emoji: 'barbell', text: 'With physical activity' },
-        { id: 'lying_down', emoji: 'bed', text: 'When lying down' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_chest_history',
-      prompt: 'Do you have any history of these conditions?',
-      simplePrompt: 'Have you been told you have any of these?',
-      options: [
-        { id: 'heart', emoji: 'heart', text: 'Heart problem' },
-        { id: 'hypertension', emoji: 'pulse', text: 'High blood pressure' },
-        { id: 'diabetes', emoji: 'medical', text: 'Diabetes' },
-        { id: 'none', emoji: 'thumbs-up', text: 'None' },
+        { id: 'pressure', emoji: 'heart', text: 'Pressure or tightness' },
+        { id: 'sharp_breath', emoji: 'lungs', text: 'Sharp, worse when breathing' },
+        { id: 'burning', emoji: 'fire', text: 'Burning or acid-like' },
+        { id: 'constant', emoji: 'alert', text: 'Constant heavy pain' },
         OPT_NOT_SURE,
       ],
     },
@@ -324,34 +392,12 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       ],
     },
     {
-      id: 'Q_breath_cough',
-      prompt: 'Is your cough dry or does it bring up mucus?',
-      simplePrompt: 'Is your cough dry or wet?',
+      id: 'Q_breath_blue',
+      prompt: 'Do you have blue lips, confusion, or fainting?',
+      simplePrompt: 'Are your lips blue, or do you feel confused or faint?',
       options: [
-        { id: 'dry', emoji: 'leaf', text: 'Dry cough' },
-        { id: 'wet', emoji: 'water', text: 'With mucus or phlegm' },
-        { id: 'both_cough', emoji: 'repeat', text: 'Both' },
-        { id: 'no_cough', emoji: 'thumbs-up', text: 'No cough' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_breath_wheeze',
-      prompt: 'Do you hear a wheezing or whistling sound when you breathe?',
-      simplePrompt: 'Does your breathing make a whistling sound?',
-      options: [
-        { id: 'yes_wheeze', emoji: 'volume-high', text: 'Yes' },
-        { id: 'no_wheeze', emoji: 'thumbs-up', text: 'No' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_breath_swelling',
-      prompt: 'Any swelling of your face, lips, or tongue?',
-      simplePrompt: 'Is your face or lips swollen?',
-      options: [
-        { id: 'yes_swelling', emoji: 'warning', text: 'Yes, swelling of face or lips' },
-        { id: 'no_swelling', emoji: 'thumbs-up', text: 'No' },
+        { id: 'yes', emoji: 'alert', text: 'Yes' },
+        { id: 'no', emoji: 'thumbs-up', text: 'No' },
         OPT_NOT_SURE,
       ],
     },
@@ -380,53 +426,6 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       simplePrompt: 'How long has it been there?',
       options: onsetOptions(),
     },
-    {
-      id: 'Q_head_location',
-      prompt: 'Where exactly is the pain or discomfort?',
-      simplePrompt: 'Where in your head does it hurt?',
-      options: [
-        { id: 'front', emoji: 'arrow-forward', text: 'Front of head' },
-        { id: 'back', emoji: 'arrow-back', text: 'Back of head' },
-        { id: 'one_side', emoji: 'arrow-left', text: 'One side only' },
-        { id: 'all_over', emoji: 'globe', text: 'All over' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_head_quality',
-      prompt: 'What type of pain is it?',
-      simplePrompt: 'What does the pain feel like?',
-      options: [
-        { id: 'throbbing', emoji: 'pulse', text: 'Throbbing or pounding' },
-        { id: 'pressure', emoji: 'resize', text: 'Pressure or tightness' },
-        { id: 'sharp', emoji: 'zap', text: 'Sharp or stabbing' },
-        { id: 'dull', emoji: 'cloud', text: 'Dull or aching' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_head_triggers',
-      prompt: 'Does anything make it worse?',
-      simplePrompt: 'What makes the pain worse?',
-      options: [
-        { id: 'light', emoji: 'sunny', text: 'Bright light' },
-        { id: 'sound', emoji: 'volume-high', text: 'Loud sounds' },
-        { id: 'movement', emoji: 'walk', text: 'Movement' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_head_neck',
-      prompt: 'Do you have a stiff neck or fever too?',
-      simplePrompt: 'Is your neck stiff or do you have a fever?',
-      options: [
-        { id: 'stiff_neck', emoji: 'alert', text: 'Stiff neck' },
-        { id: 'fever_head', emoji: 'thermometer', text: 'Fever' },
-        { id: 'both_stiff_fever', emoji: 'warning', text: 'Both' },
-        { id: 'neither_head', emoji: 'thumbs-up', text: 'Neither' },
-        OPT_NOT_SURE,
-      ],
-    },
   ],
   bone: [
     {
@@ -452,38 +451,14 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: onsetOptions(),
     },
     {
-      id: 'Q_bone_location',
-      prompt: 'Which part of your body is affected?',
-      simplePrompt: 'Where does it hurt?',
+      id: 'Q_bone_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
       options: [
-        { id: 'knee', emoji: 'body', text: 'Knee' },
-        { id: 'back_bone', emoji: 'body', text: 'Back' },
-        { id: 'shoulder', emoji: 'body', text: 'Shoulder' },
-        { id: 'wrist', emoji: 'hand-left', text: 'Wrist or hand' },
-        { id: 'hip', emoji: 'body', text: 'Hip' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_bone_movement',
-      prompt: 'Can you move the affected area normally?',
-      simplePrompt: 'Can you move it?',
-      options: [
-        { id: 'yes_move', emoji: 'thumbs-up', text: 'Yes, normally' },
-        { id: 'limited', emoji: 'warning', text: 'Limited movement' },
-        { id: 'cannot_move', emoji: 'close-circle', text: 'Cannot move it' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_bone_swelling',
-      prompt: 'Is there swelling, bruising, or any deformity?',
-      simplePrompt: 'Is the area swollen or bruised?',
-      options: [
-        { id: 'swelling_bone', emoji: 'resize', text: 'Swelling' },
-        { id: 'bruising', emoji: 'color-palette', text: 'Bruising' },
-        { id: 'deformity', emoji: 'warning', text: 'Deformity or misalignment' },
-        { id: 'none_bone', emoji: 'thumbs-up', text: 'None' },
+        { id: 'swelling', emoji: 'circle', text: 'Swelling' },
+        { id: 'deformity', emoji: 'alert', text: 'The limb looks bent or deformed' },
+        { id: 'numbness', emoji: 'person', text: 'Numbness or tingling' },
+        { id: 'cannot_move', emoji: 'close', text: 'I cannot move it' },
         OPT_NOT_SURE,
       ],
     },
@@ -514,35 +489,14 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: onsetOptions(),
     },
     {
-      id: 'Q_skin_spreading',
-      prompt: 'Is the skin problem spreading or getting bigger?',
-      simplePrompt: 'Is it getting bigger or spreading?',
+      id: 'Q_skin_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
       options: [
-        { id: 'spreading', emoji: 'expand', text: 'Yes, it is spreading' },
-        { id: 'stable', emoji: 'pause', text: 'Staying the same' },
-        { id: 'shrinking', emoji: 'contract', text: 'Getting smaller' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_skin_sensation',
-      prompt: 'Is it itchy, painful, or both?',
-      simplePrompt: 'Does it itch, hurt, or both?',
-      options: [
-        { id: 'itchy_skin', emoji: 'finger-print', text: 'Itchy' },
-        { id: 'painful_skin', emoji: 'flame', text: 'Painful' },
-        { id: 'both_skin', emoji: 'repeat', text: 'Both itchy and painful' },
-        { id: 'neither_skin', emoji: 'thumbs-up', text: 'Neither' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_skin_discharge',
-      prompt: 'Is there any oozing or discharge from the area?',
-      simplePrompt: 'Is anything leaking from the skin?',
-      options: [
-        { id: 'yes_discharge', emoji: 'water', text: 'Yes' },
-        { id: 'no_discharge', emoji: 'thumbs-up', text: 'No' },
+        { id: 'spreading', emoji: 'arrow-up', text: 'It is spreading quickly' },
+        { id: 'fever', emoji: 'fever', text: 'Fever' },
+        { id: 'painful', emoji: 'alert', text: 'It is very painful' },
+        { id: 'pus', emoji: 'water', text: 'Pus or discharge' },
         OPT_NOT_SURE,
       ],
     },
@@ -561,36 +515,14 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: onsetOptions(),
     },
     {
-      id: 'Q_ent_location',
-      prompt: 'Which area is affected?',
-      simplePrompt: 'Where is the problem?',
+      id: 'Q_ent_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you feel?',
       options: [
-        { id: 'ear', emoji: 'ear', text: 'Ear' },
-        { id: 'nose', emoji: 'body', text: 'Nose' },
-        { id: 'throat_ent', emoji: 'chatbubbles', text: 'Throat' },
-        { id: 'multiple_ent', emoji: 'apps', text: 'More than one area' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_ent_hearing',
-      prompt: 'Any hearing changes, ringing, or difficulty swallowing?',
-      simplePrompt: 'Can you hear normally? Any trouble swallowing?',
-      options: [
-        { id: 'hearing_loss', emoji: 'volume-low', text: 'Hearing loss or ringing' },
-        { id: 'difficulty_swallowing', emoji: 'alert', text: 'Difficulty swallowing' },
-        { id: 'both_ent', emoji: 'warning', text: 'Both' },
-        { id: 'neither_ent', emoji: 'thumbs-up', text: 'Neither' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_ent_discharge',
-      prompt: 'Is there any discharge from your ear or nose?',
-      simplePrompt: 'Is anything coming out of your ear or nose?',
-      options: [
-        { id: 'yes_discharge', emoji: 'water', text: 'Yes' },
-        { id: 'no_discharge', emoji: 'thumbs-up', text: 'No' },
+        { id: 'fever', emoji: 'fever', text: 'Fever' },
+        { id: 'swallowing', emoji: 'alert', text: 'Trouble swallowing' },
+        { id: 'ear_discharge', emoji: 'water', text: 'Ear discharge' },
+        { id: 'breathing', emoji: 'lungs', text: 'Trouble breathing' },
         OPT_NOT_SURE,
       ],
     },
@@ -609,34 +541,14 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: onsetOptions(),
     },
     {
-      id: 'Q_women_cycle',
-      prompt: 'Is this related to your menstrual cycle?',
-      simplePrompt: 'Is this happening around your period?',
+      id: 'Q_women_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
       options: [
-        { id: 'before_period', emoji: 'time', text: 'Before my period' },
-        { id: 'during_period', emoji: 'water', text: 'During my period' },
-        { id: 'after_period', emoji: 'checkmark-circle', text: 'After my period' },
-        { id: 'not_related', emoji: 'thumbs-up', text: 'Not related to my cycle' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_women_discharge',
-      prompt: 'Any unusual vaginal discharge?',
-      simplePrompt: 'Is there any unusual discharge?',
-      options: [
-        { id: 'yes_discharge', emoji: 'water', text: 'Yes' },
-        { id: 'no_discharge', emoji: 'thumbs-up', text: 'No' },
-        OPT_NOT_SURE,
-      ],
-    },
-    {
-      id: 'Q_women_urination',
-      prompt: 'Any pain or burning during urination?',
-      simplePrompt: 'Does it hurt when you pee?',
-      options: [
-        { id: 'yes_urination', emoji: 'warning', text: 'Yes, pain or burning' },
-        { id: 'no_urination', emoji: 'thumbs-up', text: 'No' },
+        { id: 'pregnant', emoji: 'baby', text: 'I am pregnant' },
+        { id: 'bleeding', emoji: 'water', text: 'Bleeding' },
+        { id: 'discharge', emoji: 'alert', text: 'Unusual discharge' },
+        { id: 'severe_pain', emoji: 'frown', text: 'Very severe pain' },
         OPT_NOT_SURE,
       ],
     },
@@ -665,49 +577,137 @@ export const QUESTIONS: Record<Category, TriageQuestion[]> = {
       options: onsetOptions(),
     },
     {
-      id: 'Q_child_eating',
-      prompt: 'Is the child eating and drinking normally?',
-      simplePrompt: 'Is the child eating and drinking?',
+      id: 'Q_child_assoc',
+      prompt: 'Do you also notice any of these?',
+      simplePrompt: 'Pick anything else you notice?',
       options: [
-        { id: 'yes_eating', emoji: 'thumbs-up', text: 'Yes, normally' },
-        { id: 'reduced', emoji: 'warning', text: 'Eating or drinking less' },
-        { id: 'refusing', emoji: 'close-circle', text: 'Refusing food or water' },
+        { id: 'drowsy', emoji: 'sleep', text: 'Very sleepy or hard to wake' },
+        { id: 'feeding', emoji: 'water', text: 'Not feeding or drinking' },
+        { id: 'rash', emoji: 'dots', text: 'Rash' },
+        { id: 'breathing', emoji: 'lungs', text: 'Trouble breathing' },
+        OPT_NOT_SURE,
+      ],
+    },
+  ],
+  urinary: [
+    {
+      id: 'Q_urinary_sev',
+      prompt: 'How bad is the problem?',
+      simplePrompt: 'How bad is it? A little, medium or very bad?',
+      options: sevOptions(),
+    },
+    {
+      id: 'Q_urinary_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
+      options: [
+        { id: 'burning', emoji: 'fire', text: 'Burning when passing urine' },
+        { id: 'blood', emoji: 'alert', text: 'Blood in urine' },
+        { id: 'flank', emoji: 'arrow-up', text: 'Pain in back or side' },
+        { id: 'no_urine', emoji: 'close', text: 'Cannot pass urine' },
         OPT_NOT_SURE,
       ],
     },
     {
-      id: 'Q_child_behavior',
-      prompt: 'Any change in the child\'s behavior or activity?',
-      simplePrompt: 'Is the child acting differently?',
+      id: 'Q_urinary_onset',
+      prompt: 'When did it start?',
+      simplePrompt: 'How long has it been there?',
+      options: onsetOptions(),
+    },
+  ],
+  mental: [
+    {
+      id: 'Q_mental_sev',
+      prompt: 'How much is this affecting your daily life?',
+      simplePrompt: 'How much is it affecting your day?',
+      options: sevOptions(),
+    },
+    {
+      id: 'Q_mental_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you feel?',
       options: [
-        { id: 'irritable', emoji: 'sad', text: 'Irritable or crying a lot' },
-        { id: 'unusually_sleepy', emoji: 'moon', text: 'Unusually sleepy or lethargic' },
-        { id: 'playful', emoji: 'happy', text: 'Normal and playful' },
+        { id: 'low_mood', emoji: 'frown', text: 'Low mood or loss of interest' },
+        { id: 'anxiety', emoji: 'alert', text: 'Anxiety or panic' },
+        { id: 'sleep', emoji: 'moon', text: 'Trouble sleeping' },
+        { id: 'self_harm', emoji: 'alert', text: 'Thoughts of harming myself' },
         OPT_NOT_SURE,
       ],
     },
     {
-      id: 'Q_child_rash',
-      prompt: 'Does the child have any rash on the skin?',
-      simplePrompt: 'Is there a rash on the child\'s skin?',
+      id: 'Q_mental_onset',
+      prompt: 'When did this start?',
+      simplePrompt: 'How long have you felt this way?',
+      options: onsetOptions(),
+    },
+  ],
+  eye: [
+    {
+      id: 'Q_eye_sev',
+      prompt: 'How bad is the eye problem?',
+      simplePrompt: 'How bad is it? A little, medium or very bad?',
+      options: sevOptions(),
+    },
+    {
+      id: 'Q_eye_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
       options: [
-        { id: 'yes_rash', emoji: 'warning', text: 'Yes' },
-        { id: 'no_rash', emoji: 'thumbs-up', text: 'No' },
+        { id: 'vision_loss', emoji: 'eye', text: 'Sudden loss of vision' },
+        { id: 'pain', emoji: 'alert', text: 'Severe eye pain' },
+        { id: 'redness', emoji: 'sun', text: 'Redness or discharge' },
+        { id: 'injury', emoji: 'alert', text: 'Injury or something in the eye' },
         OPT_NOT_SURE,
       ],
+    },
+    {
+      id: 'Q_eye_onset',
+      prompt: 'When did it start?',
+      simplePrompt: 'How long has it been there?',
+      options: onsetOptions(),
+    },
+  ],
+  dental: [
+    {
+      id: 'Q_dental_sev',
+      prompt: 'How bad is the tooth or mouth problem?',
+      simplePrompt: 'How bad is it? A little, medium or very bad?',
+      options: sevOptions(),
+    },
+    {
+      id: 'Q_dental_assoc',
+      prompt: 'Do you also have any of these?',
+      simplePrompt: 'Pick anything else you notice?',
+      options: [
+        { id: 'tooth_pain', emoji: 'alert', text: 'Severe tooth pain' },
+        { id: 'swelling', emoji: 'circle', text: 'Swelling in the face or gum' },
+        { id: 'bleeding', emoji: 'water', text: 'Bleeding gums' },
+        { id: 'fever', emoji: 'fever', text: 'Fever' },
+        OPT_NOT_SURE,
+      ],
+    },
+    {
+      id: 'Q_dental_onset',
+      prompt: 'When did it start?',
+      simplePrompt: 'How long has it been there?',
+      options: onsetOptions(),
     },
   ],
 };
 
 export const CATEGORY_SPECIALTY_SCORES: Record<string, Record<string, number>> = {
-  fever: { D001: 8, D007: 6, D009: 3 },
-  stomach: { D001: 7, D004: 5, D007: 4, D002: 1 },
-  chest: { D002: 12, D009: 6, D001: 3 },
-  breathing: { D009: 12, D002: 5, D001: 4 },
+  fever: { D001: 8, D007: 6 },
+  stomach: { D011: 12, D001: 7, D004: 4, D007: 3 },
+  chest: { D002: 12, D001: 3 },
+  breathing: { D009: 12, D002: 4, D001: 3 },
   head: { D005: 10, D001: 4 },
   bone: { D003: 10, D001: 3 },
   skin: { D006: 10, D001: 3 },
   ent: { D008: 10, D001: 3 },
   women: { D004: 10, D001: 3 },
   child: { D007: 10, D001: 3 },
+  urinary: { D012: 12, D001: 4, D010: 2 },
+  mental: { D013: 12, D001: 3 },
+  eye: { D014: 12, D001: 2 },
+  dental: { D015: 12, D001: 3 },
 };

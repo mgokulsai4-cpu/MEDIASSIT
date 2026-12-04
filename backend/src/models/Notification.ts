@@ -8,6 +8,9 @@ export const NOTIFICATION_TYPES = [
   'appointment_cancelled',
   'doctor_calling',
   'report_ready',
+  'prescription_ready',
+  'family_invite',
+  'family_invite_response',
 ] as const;
 
 const notificationSchema = new Schema({

@@ -5,7 +5,7 @@ import { Doctor } from '../models/Doctor.js';
 import { Errors } from '../utils/ApiError.js';
 import { nextId } from '../utils/idGen.js';
 import { logger } from '../utils/logger.js';
-import { sendToUser } from './notificationService.js';
+import { notify } from './notificationService.js';
 import { User } from '../models/User.js';
 
 export interface PrescriptionInput {
@@ -24,6 +24,9 @@ export async function createPrescription(input: PrescriptionInput) {
   if (appointment.doctor_id !== input.doctor_id) {
     throw Errors.badRequest('This appointment belongs to another doctor');
   }
+  if (appointment.patient_id !== input.patient_id) {
+    throw Errors.badRequest('This appointment belongs to another patient');
+  }
   const patient = await Patient.findOne({ patient_id: input.patient_id }).lean();
   if (!patient) throw Errors.notFound('Patient not found');
 
@@ -40,11 +43,7 @@ export async function createPrescription(input: PrescriptionInput) {
   });
 
   const patientUser = await User.findOne({ user_id: patient.user_id }).select('user_id').lean();
-  void sendToUser(patientUser?.user_id ?? patient.user_id, {
-    title: 'New Prescription',
-    body: 'Your doctor has shared a prescription with you.',
-    data: { type: 'prescription', prescription_id },
-  });
+  void notify.prescriptionReady(patientUser?.user_id ?? patient.user_id, prescription_id);
   logger.audit('prescription-create', { prescription_id, patient_id: input.patient_id, doctor_id: input.doctor_id });
   return prescription;
 }

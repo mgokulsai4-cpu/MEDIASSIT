@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import request from 'supertest';
 import { Doctor } from '../src/models/Doctor.js';
 import {
+  ALL_DAYS,
   app,
   auth,
   isoDaysFromNow,
@@ -37,7 +38,7 @@ async function seedStaff() {
     consultation_fee: 600,
     room_number: '301',
     rating: 4.5,
-    availability: [{ day: 'Monday', slots: ['09:00'] }],
+    availability: ALL_DAYS.map((day) => ({ day, slots: ['09:00'] })),
     status: 'available',
   });
   return {
@@ -86,6 +87,14 @@ test('doctor creates a report, patient reads it, and the summarizer runs', async
     .get('/api/reports/patient/' + patient.patient_id)
     .set(auth(patientToken));
   assert.ok(list.body.data.some((r: any) => r.report_id === reportId));
+
+  const myReports = await request(app()).get('/api/reports').set(auth(patientToken));
+  assert.strictEqual(myReports.status, 200);
+  assert.ok(myReports.body.data.some((r: any) => r.report_id === reportId));
+
+  const doctorReports = await request(app()).get('/api/reports').set(auth(doctorToken));
+  assert.strictEqual(doctorReports.status, 200);
+  assert.ok(doctorReports.body.data.some((r: any) => r.report_id === reportId));
 
   const summary = await request(app())
     .post('/api/reports/' + reportId + '/summarize')

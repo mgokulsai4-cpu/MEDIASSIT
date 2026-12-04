@@ -36,8 +36,8 @@ export default function DoctorQueueScreen() {
   const loadQueue = useCallback(async () => {
     if (!doctorId) return;
     try {
-      const res = await api.get<{ data: QueueEntry[] }>(`/api/queue/doctor/${doctorId}`);
-      setEntries(((res.data as { data?: QueueEntry[] })?.data) ?? []);
+      const res = await api.get<QueueEntry[]>(`/api/queue/doctor/${doctorId}`);
+      setEntries(Array.isArray(res.data) ? res.data : []);
     } catch {
       setEntries([]);
     }

@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
+import { Doctor } from '../src/models/Doctor.js';
 import {
   app,
   auth,
@@ -112,4 +113,43 @@ test('patients can cancel their own appointment', async () => {
   assert.strictEqual(cancel.status, 200);
   assert.strictEqual(cancel.body.data.status, 'cancelled');
   void patient;
+});
+
+test('DELETE cancels an appointment and doctors can read their own schedule', async () => {
+  const patientRes = await request(app())
+    .post('/api/auth/register')
+    .send({ name: 'Delete Patient', email: 'appt-delete@test.com', password: 'Secret@123' });
+  const patientTokenValue = tokenFrom(patientRes.body);
+
+  const doctorRes = await request(app())
+    .post('/api/auth/register')
+    .send({ name: 'Schedule Doctor', email: 'appt-schedule@test.com', password: 'Secret@123', role: 'doctor' });
+  const doctorTokenValue = tokenFrom(doctorRes.body);
+  await Doctor.updateOne(
+    { doctor_id: 'D001' },
+    { $set: { user_id: doctorRes.body.data.user.user_id } },
+  );
+
+  const book = await request(app())
+    .post('/api/appointments')
+    .set(auth(patientTokenValue))
+    .send({ doctor_id: 'D001', date: isoDaysFromNow(4), time: '10:00 AM', reason: 'Schedule check' });
+  const id = book.body.data.appointment.appointment_id;
+
+  const schedule = await request(app())
+    .get('/api/appointments/doctor/D001')
+    .set(auth(doctorTokenValue));
+  assert.strictEqual(schedule.status, 200);
+  assert.ok(schedule.body.data.some((row: { appointment_id: string }) => row.appointment_id === id));
+
+  const patientSchedule = await request(app())
+    .get('/api/appointments/doctor/D001')
+    .set(auth(patientTokenValue));
+  assert.strictEqual(patientSchedule.status, 403);
+
+  const deleted = await request(app())
+    .delete('/api/appointments/' + id)
+    .set(auth(patientTokenValue));
+  assert.strictEqual(deleted.status, 200);
+  assert.strictEqual(deleted.body.data.status, 'cancelled');
 });

@@ -9,6 +9,15 @@ const familyLinkSchema = new Schema({
     enum: ['parent', 'child', 'spouse', 'sibling', 'other'],
     default: 'other',
   },
+  // A family link only grants record access after the member explicitly
+  // consents. New links start as pending.
+  status: {
+    type: String,
+    enum: ['pending', 'active', 'declined'],
+    default: 'pending',
+    index: true,
+  },
+  responded_at: { type: Date },
   created_at: { type: Date, default: Date.now },
 });
 

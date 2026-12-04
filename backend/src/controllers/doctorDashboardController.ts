@@ -4,6 +4,7 @@ import { Patient } from '../models/Patient.js';
 import { Appointment } from '../models/Appointment.js';
 import { Queue } from '../models/Queue.js';
 import { MedicalReport } from '../models/MedicalReport.js';
+import { ScannedReport } from '../models/ScannedReport.js';
 import { PreConsultation } from '../models/PreConsultation.js';
 import { DoctorNote } from '../models/DoctorNote.js';
 import { Conversation } from '../models/Conversation.js';
@@ -12,6 +13,8 @@ import { nextId } from '../utils/idGen.js';
 import { Errors } from '../utils/ApiError.js';
 import { allUrgencyGuidance, guidanceFor } from '../services/urgencyGuidance.js';
 import { aiDiagnose } from '../services/aiClient.js';
+import { requirePatientAccess } from '../services/patientAccess.js';
+import { getPatientReportDigest } from '../services/scanService.js';
 
 export async function handleDoctorDashboard(req: Request, res: Response) {
   const doctor = await getDoctorForUser(req.user!.user_id);
@@ -66,6 +69,7 @@ export async function handleDoctorDashboard(req: Request, res: Response) {
       queue_status: queue?.status ?? null,
       preconsult_status: preconsult?.status ?? null,
       chief_complaint: preconsult?.chief_complaint || a.reason || '',
+      ai_summary: a.ai_summary || '',
       urgency_guidance: guidanceFor(a.urgency),
     };
   });
@@ -86,8 +90,9 @@ export async function handleDoctorDashboard(req: Request, res: Response) {
 }
 
 export async function handlePatientSummary(req: Request, res: Response) {
-  const { patientId } = req.params;
+  const patientId = String(req.params.patientId || '');
   if (!patientId) throw Errors.badRequest('patientId is required');
+  await requirePatientAccess(req.user!, patientId);
 
   const patient = await Patient.findOne({ patient_id: patientId }).lean();
   if (!patient) throw Errors.notFound('Patient not found');
@@ -110,6 +115,13 @@ export async function handlePatientSummary(req: Request, res: Response) {
     .sort({ created_at: -1 })
     .limit(5)
     .lean();
+
+  const scannedReports = await ScannedReport.find({ patient_id: patientId })
+    .sort({ created_at: -1 })
+    .limit(10)
+    .lean();
+
+  const reportDigest = await getPatientReportDigest(patientId);
 
   const pastAppointments = await Appointment.find({ patient_id: patientId })
     .sort({ date: -1, time: -1 })
@@ -151,6 +163,15 @@ export async function handlePatientSummary(req: Request, res: Response) {
         diagnosis: r.doctor_diagnosis,
         date: r.created_at,
       })),
+      scanned_reports: scannedReports.map((scan) => ({
+        scan_id: scan.scan_id,
+        title: scan.title || `Scan ${scan.scan_id}`,
+        report_type: scan.report_type || 'other',
+        report_date: scan.report_date || '',
+        created_at: scan.created_at,
+        summary_points: scan.summary_points ?? [],
+      })),
+      report_digest: reportDigest,
       recent_appointments: pastAppointments.map((a) => ({
         appointment_id: a.appointment_id,
         date: a.date,
@@ -219,6 +240,12 @@ export async function handleConsultation(req: Request, res: Response) {
     .sort({ created_at: -1 })
     .lean();
 
+  const scannedReports = await ScannedReport.find({ patient_id: appointment.patient_id })
+    .sort({ created_at: -1 })
+    .limit(10)
+    .lean();
+  const reportDigest = await getPatientReportDigest(appointment.patient_id);
+
   res.json({
     success: true,
     data: {
@@ -227,6 +254,7 @@ export async function handleConsultation(req: Request, res: Response) {
         date: appointment.date,
         time: appointment.time,
         reason: appointment.reason,
+        ai_summary: appointment.ai_summary || '',
         status: appointment.status,
         urgency: appointment.urgency,
       },
@@ -257,6 +285,15 @@ export async function handleConsultation(req: Request, res: Response) {
       triage_result: conversation?.triage_result ?? null,
       urgency: preConsult?.urgency || appointment.urgency || conversation?.urgency || '',
       urgency_guidance: guidanceFor(preConsult?.urgency || appointment.urgency || conversation?.urgency || ''),
+      scanned_reports: scannedReports.map((scan) => ({
+        scan_id: scan.scan_id,
+        title: scan.title || `Scan ${scan.scan_id}`,
+        report_type: scan.report_type || 'other',
+        report_date: scan.report_date || '',
+        created_at: scan.created_at,
+        summary_points: scan.summary_points ?? [],
+      })),
+      report_digest: reportDigest,
       ai_assist: appointment.ai_assist ?? null,
       queue: queue
         ? {
@@ -364,12 +401,28 @@ export async function handleGetNotes(req: Request, res: Response) {
   const { queueId } = req.params;
   const appointmentId = typeof req.query.appointment_id === 'string' ? req.query.appointment_id : '';
 
-  const filter = queueId
-    ? { queue_id: queueId }
-    : appointmentId
-      ? { appointment_id: appointmentId }
-      : null;
+  const doctor = req.user!.role === 'doctor' ? await getDoctorForUser(req.user!.user_id) : null;
+
+  let filter: Record<string, unknown> | null = null;
+  if (queueId) {
+    const queueEntry = await Queue.findOne({ queue_id: queueId }).select('doctor_id').lean();
+    if (!queueEntry) throw Errors.notFound('Queue entry not found');
+    if (doctor && queueEntry.doctor_id !== doctor.doctor_id) {
+      throw Errors.forbidden('This queue entry belongs to another doctor');
+    }
+    filter = { queue_id: queueId };
+  } else if (appointmentId) {
+    const appointment = await Appointment.findOne({ appointment_id: appointmentId })
+      .select('doctor_id')
+      .lean();
+    if (!appointment) throw Errors.notFound('Appointment not found');
+    if (doctor && appointment.doctor_id !== doctor.doctor_id) {
+      throw Errors.forbidden('This appointment belongs to another doctor');
+    }
+    filter = { appointment_id: appointmentId };
+  }
   if (!filter) throw Errors.badRequest('queue id or appointment_id is required');
+  if (doctor) filter.doctor_id = doctor.doctor_id;
 
   const notes = await DoctorNote.find(filter)
     .sort({ created_at: -1 })

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { aiChat, aiTriage, aiServiceHealthy } from '../services/aiClient.js';
 import { Errors } from '../utils/ApiError.js';
 import { getPatientForUser } from '../services/patientService.js';
+import { recommendDoctorsForTriage } from '../services/doctorRecommendation.js';
 import {
   appendMessage,
   completeConversation,
@@ -12,6 +13,11 @@ import {
 
 export async function handleHealth(req: Request, res: Response) {
   const aiOnline = await aiServiceHealthy();
+  res.json({ success: true, data: { status: 'ok', ai_service: aiOnline ? 'online' : 'offline' } });
+}
+
+export async function handleWake(req: Request, res: Response) {
+  const aiOnline = await aiServiceHealthy(45000);
   res.json({ success: true, data: { status: 'ok', ai_service: aiOnline ? 'online' : 'offline' } });
 }
 
@@ -78,6 +84,7 @@ export async function handleChat(req: Request, res: Response) {
   });
 
   if (turn.type === 'result') {
+    turn.triage.recommended_doctors = await recommendDoctorsForTriage(turn.triage, patient);
     await completeConversation(conversation.conversation_id, {
       extracted_symptoms: turn.triage.symptoms,
       triage_result: turn.triage,
@@ -109,5 +116,8 @@ export async function handleTriage(req: Request, res: Response) {
     patient_context: data.patient_context ?? undefined,
     simple: data.simple === true,
   });
+  if (turn.type === 'result') {
+    turn.triage.recommended_doctors = await recommendDoctorsForTriage(turn.triage, data.patient_context);
+  }
   res.json({ success: true, data: turn });
 }

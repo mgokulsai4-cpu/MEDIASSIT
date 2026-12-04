@@ -44,6 +44,9 @@ export async function createReport(input: CreateReportInput) {
   if (appointment.doctor_id !== input.doctor_id) {
     throw Errors.badRequest('This appointment belongs to another doctor');
   }
+  if (appointment.patient_id !== input.patient_id) {
+    throw Errors.badRequest('This appointment belongs to another patient');
+  }
 
   const report_id = await nextId('R');
   const report = await MedicalReport.create({

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, Alert } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { api } from '../../src/api/client';
 import type { Appointment, Doctor, SlotRecommendation } from '../../src/types';
 import { fakeDoctors } from '../../src/data/testData';
@@ -13,6 +13,7 @@ import { Screen } from '../../src/ui/Screen';
 import { StatusBadge } from '../../src/ui/StatusBadge';
 import { TextField } from '../../src/ui/TextField';
 import { colors, layout, radii, spacing, typography } from '../../src/ui/theme';
+import { takePendingVisit, type PendingVisit } from '../../src/services/visitHandoff';
 
 interface BackendDoctor {
   doctor_id: string;
@@ -82,10 +83,37 @@ export default function DoctorsScreen() {
   const [bookingError, setBookingError] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [suggestions, setSuggestions] = useState<SlotRecommendation[]>([]);
+  const [handoff, setHandoff] = useState<PendingVisit | null>(null);
+  const autoOpenedRef = useRef(false);
 
-  const visibleDoctors = testMode
-    ? [...fakeDoctors, ...doctors.filter((doctor) => !doctor.doctor_id.startsWith('FAKE-'))]
-    : doctors.filter((doctor) => !doctor.doctor_id.startsWith('FAKE-'));
+  const recommendations = useMemo(() => {
+    const map = new Map<string, { rank: number; score: number; reason: string }>();
+    (handoff?.recommendedDoctors ?? []).forEach((doctor, index) => {
+      map.set(doctor.doctor_id, { rank: index, score: doctor.match_score, reason: doctor.match_reason });
+    });
+    return map;
+  }, [handoff]);
+
+  const visibleDoctors = useMemo(() => {
+    const list = testMode
+      ? [...fakeDoctors, ...doctors.filter((doctor) => !doctor.doctor_id.startsWith('FAKE-'))]
+      : doctors.filter((doctor) => !doctor.doctor_id.startsWith('FAKE-'));
+    if (!handoff) return list;
+    return [...list].sort((a, b) => {
+      const rankA = recommendations.get(a.doctor_id)?.rank;
+      const rankB = recommendations.get(b.doctor_id)?.rank;
+      if (rankA !== undefined || rankB !== undefined) {
+        if (rankA === undefined) return 1;
+        if (rankB === undefined) return -1;
+        return rankA - rankB;
+      }
+      return Number(b.is_available) - Number(a.is_available) || (b.avg_rating ?? 0) - (a.avg_rating ?? 0);
+    });
+  }, [testMode, doctors, handoff, recommendations]);
+
+  const topRecommendedId = handoff?.preferredDoctorId ?? handoff?.recommendedDoctors?.[0]?.doctor_id;
+  const topRecommended = visibleDoctors.find((doctor) => doctor.doctor_id === topRecommendedId);
+  const topRecommendedScore = topRecommendedId ? recommendations.get(topRecommendedId)?.score : undefined;
 
   useEffect(() => {
     async function loadDoctors() {
@@ -112,6 +140,14 @@ export default function DoctorsScreen() {
     void loadSuggestions();
   }, []);
 
+  useFocusEffect(useCallback(() => {
+    const pending = takePendingVisit();
+    if (pending) {
+      setHandoff(pending);
+      autoOpenedRef.current = false;
+    }
+  }, []));
+
   const loadSlots = async (doctor: Doctor, date: string) => {
     setLoadingSlots(true);
     setBookingTime(null);
@@ -133,11 +169,11 @@ export default function DoctorsScreen() {
     }
   };
 
-  const openBooking = (doctor: Doctor, preset?: { date?: string; time?: string }) => {
+  const openBooking = (doctor: Doctor, preset?: { date?: string; time?: string }, activeHandoff: PendingVisit | null = handoff) => {
     const date = preset?.date || nextBookableDate();
     setSelectedDoctor(doctor);
     setBookingDate(date);
-    setReason('General consultation');
+    setReason(activeHandoff?.reason || 'General consultation');
     setBookingError('');
     setShowDatePicker(false);
     setBookingTime(preset?.time ?? null);
@@ -145,6 +181,32 @@ export default function DoctorsScreen() {
       if (preset?.time) setBookingTime(preset.time);
     });
   };
+
+  useEffect(() => {
+    if (!handoff || loading || autoOpenedRef.current) return;
+    const recommendedIds = (handoff.recommendedDoctors ?? []).map((doctor) => doctor.doctor_id);
+    const orderedIds = handoff.preferredDoctorId
+      ? [handoff.preferredDoctorId, ...recommendedIds.filter((id) => id !== handoff.preferredDoctorId)]
+      : recommendedIds;
+    const preferred = handoff.preferredDoctorId
+      ? visibleDoctors.find((doctor) => doctor.doctor_id === handoff.preferredDoctorId && doctor.is_available)
+      : undefined;
+    const recommendedTarget = orderedIds
+      .map((id) => visibleDoctors.find((doctor) => doctor.doctor_id === id))
+      .find((doctor) => doctor?.is_available);
+    const specialty = handoff.specialty?.toLowerCase();
+    const specialtyTarget = specialty
+      ? visibleDoctors.find(
+        (doctor) =>
+          doctor.is_available &&
+          (doctor.specialty.toLowerCase() === specialty || doctor.department.toLowerCase() === specialty),
+      )
+      : undefined;
+    const target = preferred ?? recommendedTarget ?? specialtyTarget;
+    if (!target) return;
+    autoOpenedRef.current = true;
+    openBooking(target, undefined, handoff);
+  }, [handoff, loading, visibleDoctors]);
 
   const openSuggested = (slot: SlotRecommendation) => {
     const existing = visibleDoctors.find((doctor) => doctor.doctor_id === slot.doctor_id);
@@ -191,7 +253,8 @@ export default function DoctorsScreen() {
           hospital: selectedDoctor.hospital || undefined,
           status: 'confirmed',
           reason: reason.trim(),
-          urgency: 'green',
+          ai_summary: handoff?.aiSummary || undefined,
+          urgency: handoff?.urgency || 'green',
           is_fake: true,
         };
         addFakeAppointment(fakeAppointment);
@@ -203,10 +266,14 @@ export default function DoctorsScreen() {
           time: bookingTime,
           hospital: selectedDoctor.hospital || undefined,
           reason: reason.trim(),
+          urgency: handoff?.urgency,
+          conversation_id: handoff?.conversationId,
+          ai_summary: handoff?.aiSummary,
         });
         Alert.alert('Appointment request submitted', `Your appointment with ${selectedDoctor.user.name} is scheduled for ${bookingDate} at ${bookingTime}.`);
       }
       setSelectedDoctor(null);
+      setHandoff(null);
     } catch (error) {
       const message = (error as Error).message || 'Could not schedule appointment.';
       setBookingError(message);
@@ -224,7 +291,9 @@ export default function DoctorsScreen() {
         data={visibleDoctors}
         keyExtractor={(item) => item.doctor_id}
         contentContainerStyle={styles.container}
-        renderItem={({ item: doctor, index }) => (
+        renderItem={({ item: doctor, index }) => {
+          const match = recommendations.get(doctor.doctor_id);
+          return (
           <Stagger index={index} style={styles.card}>
           <Card>
             <Pressable accessibilityRole="button" onPress={() => router.push(`/doctor/${doctor.doctor_id}`)} style={({ pressed }) => [styles.cardHeader, pressed && styles.pressed]}>
@@ -238,6 +307,12 @@ export default function DoctorsScreen() {
                 {doctor.hospital ? <Text style={styles.hospital}>{doctor.hospital}</Text> : null}
               </View>
             </Pressable>
+            {match ? (
+              <View style={[styles.matchCard, { backgroundColor: theme.primarySoft }]}>
+                <StatusBadge label={`Best match ${match.score}%`} tone="success" />
+                <Text style={[styles.matchCardText, { color: theme.primaryDark }]}>{match.reason}</Text>
+              </View>
+            ) : null}
             <View style={styles.meta}>
               <Text style={styles.metaText}>{doctor.experience_years} yrs exp</Text>
               {doctor.avg_rating && <Text style={styles.metaText}>★ {doctor.avg_rating.toFixed(1)}</Text>}
@@ -254,24 +329,54 @@ export default function DoctorsScreen() {
             />
           </Card>
           </Stagger>
+          );
+        }}
+        ListHeaderComponent={(
+          <>
+            {handoff ? (
+              <FadeSlide>
+                <Card style={styles.handoffCard}>
+                  <Text style={styles.handoffKicker}>From your symptom check</Text>
+                  <Text style={styles.handoffTitle}>{handoff.specialty ?? 'General physician'}</Text>
+                  {handoff.specialtyReason ? <Text style={styles.handoffReason}>{handoff.specialtyReason}</Text> : null}
+                  {handoff.warningSigns?.length ? (
+                    <Text style={[styles.handoffWarning, { color: theme.danger }]}>
+                      Watch for: {handoff.warningSigns.slice(0, 2).join(' ')}
+                    </Text>
+                  ) : null}
+                  {topRecommended ? (
+                    <Text style={styles.handoffBest}>
+                      Best match: {topRecommended.user.name}
+                      {topRecommendedScore !== undefined ? ` · ${topRecommendedScore}%` : ''}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.handoffHint}>
+                    {topRecommended
+                      ? 'We opened the best match for you. You can still choose another doctor below.'
+                      : 'Showing the closest doctors first.'}
+                  </Text>
+                </Card>
+              </FadeSlide>
+            ) : null}
+            {suggestions.length > 0 ? (
+              <FadeSlide>
+              <Card style={styles.suggestCard}>
+                <Text style={styles.suggestTitle}>Suggested times</Text>
+                <Text style={styles.suggestSubtitle}>Ranked by wait time, experience, and service rating</Text>
+                {suggestions.slice(0, 5).map((slot) => (
+                  <Pressable key={`${slot.doctor_id}-${slot.date}-${slot.time}`} onPress={() => openSuggested(slot)} style={({ pressed }) => [styles.suggestRow, pressed && styles.pressed]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.suggestDoctor}>{slot.doctor_name}</Text>
+                      <Text style={styles.suggestMeta}>{slot.date} · {slot.time} · ~{slot.estimated_wait_minutes} min wait</Text>
+                      {slot.reason ? <Text style={styles.suggestReason}>{slot.reason}</Text> : null}
+                    </View>
+                  </Pressable>
+                ))}
+              </Card>
+              </FadeSlide>
+            ) : null}
+          </>
         )}
-        ListHeaderComponent={suggestions.length > 0 ? (
-          <FadeSlide>
-          <Card style={styles.suggestCard}>
-            <Text style={styles.suggestTitle}>Suggested times</Text>
-            <Text style={styles.suggestSubtitle}>Ranked by wait time, experience, and service rating</Text>
-            {suggestions.slice(0, 5).map((slot) => (
-              <Pressable key={`${slot.doctor_id}-${slot.date}-${slot.time}`} onPress={() => openSuggested(slot)} style={({ pressed }) => [styles.suggestRow, pressed && styles.pressed]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.suggestDoctor}>{slot.doctor_name}</Text>
-                  <Text style={styles.suggestMeta}>{slot.date} · {slot.time} · ~{slot.estimated_wait_minutes} min wait</Text>
-                  {slot.reason ? <Text style={styles.suggestReason}>{slot.reason}</Text> : null}
-                </View>
-              </Pressable>
-            ))}
-          </Card>
-          </FadeSlide>
-        ) : null}
         ListEmptyComponent={<FadeSlide><Text style={styles.empty}>No doctors available.</Text></FadeSlide>}
       />
 
@@ -324,6 +429,12 @@ export default function DoctorsScreen() {
                 <Text style={[styles.presetLabel, { color: theme.inkMuted }]}>Hospital / clinic</Text>
                 <Text style={[styles.presetValue, { color: theme.primaryDark }]}>{selectedDoctor?.hospital || 'Doctor has not added a clinic yet'}</Text>
               </View>
+              {handoff?.aiSummary ? (
+                <View style={[styles.locationCard, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+                  <Text style={[styles.presetLabel, { color: theme.inkMuted }]}>AI summary for the doctor</Text>
+                  <Text style={[styles.presetValue, { color: theme.ink }]}>{handoff.aiSummary}</Text>
+                </View>
+              ) : null}
               <TextField label="Reason for visit" placeholder="What do you need help with?" value={reason} onChangeText={(value) => { setReason(value); setBookingError(''); }} multiline containerStyle={styles.modalField} />
               {bookingError ? <Text style={[styles.bookingError, { color: theme.danger }]}>{bookingError}</Text> : null}
               <Button title={selectedDoctor?.doctor_id.startsWith('FAKE-') ? 'Add fake appointment' : 'Confirm appointment'} icon="checkmark-outline" size="lg" onPress={handleConfirmBooking} loading={bookingDoctor !== null} disabled={bookingDoctor !== null} />
@@ -356,6 +467,15 @@ const styles = StyleSheet.create({
   suggestDoctor: { ...typography.body, color: colors.ink, fontWeight: '700' },
   suggestMeta: { ...typography.caption, color: colors.primary, marginTop: 2 },
   suggestReason: { ...typography.caption, color: colors.inkMuted, marginTop: 2 },
+  handoffCard: { marginBottom: spacing.lg },
+  handoffKicker: { ...typography.caption, color: colors.primary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  handoffTitle: { ...typography.title, color: colors.ink, marginTop: spacing.xs },
+  handoffReason: { ...typography.body, color: colors.inkMuted, marginTop: 2 },
+  handoffWarning: { ...typography.caption, marginTop: spacing.sm },
+  handoffBest: { ...typography.label, color: colors.ink, marginTop: spacing.sm },
+  handoffHint: { ...typography.caption, color: colors.inkSubtle, marginTop: spacing.xs },
+  matchCard: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, borderRadius: radii.md, padding: spacing.sm, marginBottom: spacing.md },
+  matchCardText: { ...typography.caption, flex: 1 },
   empty: { textAlign: 'center', color: colors.inkSubtle, marginTop: 40, fontSize: 16 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 42, 67, 0.46)' },
   modalCard: { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24 },

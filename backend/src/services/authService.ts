@@ -109,6 +109,22 @@ export async function login(input: LoginInput) {
   };
 }
 
+export async function refreshSession(userId: string) {
+  const user = await publicUser(userId);
+  if (!user) throw Errors.unauthorized('Account no longer exists');
+
+  let patient = null;
+  let doctor = null;
+  if (user.role === 'patient') {
+    patient = await Patient.findOne({ user_id: userId }).lean();
+  }
+  if (user.role === 'doctor') {
+    doctor = await Doctor.findOne({ user_id: userId }).lean();
+  }
+
+  return { user, patient, doctor, token: signToken(user) };
+}
+
 export async function changePassword(userId: string, current: string, next: string) {
   const user = await User.findOne({ user_id: userId });
   if (!user) throw Errors.notFound('User not found');

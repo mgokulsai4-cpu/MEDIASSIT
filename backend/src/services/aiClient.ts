@@ -27,7 +27,10 @@ async function post(path: string, body: unknown): Promise<unknown> {
   try {
     const res = await fetch(env.aiServiceUrl + path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(env.aiServiceApiKey ? { 'X-API-Key': env.aiServiceApiKey } : {}),
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -38,11 +41,14 @@ async function post(path: string, body: unknown): Promise<unknown> {
   }
 }
 
-export async function aiServiceHealthy(): Promise<boolean> {
+export async function aiServiceHealthy(timeoutMs = 1500): Promise<boolean> {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
-    const res = await fetch(env.aiServiceUrl + '/health', { signal: controller.signal });
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const res = await fetch(env.aiServiceUrl + '/health', {
+      signal: controller.signal,
+      headers: env.aiServiceApiKey ? { 'X-API-Key': env.aiServiceApiKey } : undefined,
+    });
     clearTimeout(timer);
     return res.ok;
   } catch {

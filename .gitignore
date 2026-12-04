@@ -31,3 +31,12 @@ Thumbs.db
 # Logs
 *.log
 mongodb-data/
+
+# OCR runtime cache
+*.traineddata
+
+# Local smoke-test artifacts
+queue-smoke*.png
+
+# Tooling
+.freebuff/

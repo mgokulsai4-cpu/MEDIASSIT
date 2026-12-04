@@ -6,6 +6,7 @@ import {
   handleCreateReport,
   handleGetReport,
   handleListDoctorReports,
+  handleListMyReports,
   handleListReports,
   handleSummarizeReport,
 } from '../controllers/reportController.js';
@@ -25,6 +26,7 @@ reportRouter.post(
   handleCreateReport,
 );
 
+reportRouter.get('/', handleListMyReports);
 reportRouter.get('/doctor', requireRoles('doctor', 'admin'), handleListDoctorReports);
 reportRouter.get('/patient/:patientId', handleListReports);
 reportRouter.get('/:id', handleGetReport);
